@@ -18,6 +18,24 @@ async function muatDetail(id: string): Promise<Detail> {
   return r.json();
 }
 
+// Ambil pesan error ramah dari respons API (JSON {error} atau teks pendek).
+async function bacaPesanError(r: Response): Promise<string> {
+  const bawaan = "Hana lagi tidak bisa menjawab. Coba lagi sebentar ya.";
+  try {
+    const teks = await r.text();
+    if (!teks) return bawaan;
+    try {
+      const j = JSON.parse(teks) as { error?: unknown };
+      if (typeof j.error === "string" && j.error) return j.error;
+    } catch {
+      if (teks.length < 200) return teks;
+    }
+  } catch {
+    // abaikan, pakai pesan bawaan
+  }
+  return bawaan;
+}
+
 export default function ChatPage({
   params,
 }: {
@@ -55,7 +73,7 @@ function ChatThread({ convId }: { convId: string | undefined }) {
   const abortRef = useRef<AbortController | null>(null);
   const daftarRef = useRef<HTMLDivElement>(null);
 
-  const { data } = useQuery({
+  const { data, isError: gagalMuat } = useQuery({
     queryKey: ["conversation", convId],
     queryFn: () => muatDetail(convId!),
     enabled: !!convId,
@@ -105,7 +123,7 @@ function ChatThread({ convId }: { convId: string | undefined }) {
         signal: abort.signal,
       });
       if (!r.ok || !r.body) {
-        throw new Error(r.status === 502 ? "down" : "gagal");
+        throw new Error(await bacaPesanError(r));
       }
       const idBaru = r.headers.get("X-Conversation-Id");
       const reader = r.body.getReader();
@@ -137,7 +155,9 @@ function ChatThread({ convId }: { convId: string | undefined }) {
       } else {
         setOverlay([]);
         setPotongan("");
-        setPemberitahuan("Hana lagi tidak bisa menjawab. Coba lagi sebentar ya.");
+        setPemberitahuan(
+          e instanceof Error && e.message ? e.message : "Hana lagi tidak bisa menjawab. Coba lagi sebentar ya."
+        );
       }
     } finally {
       setMengirim(false);
@@ -174,6 +194,14 @@ function ChatThread({ convId }: { convId: string | undefined }) {
       </div>
 
       <div ref={daftarRef} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-4">
+        {convId && gagalMuat && (
+          <p role="alert" className="b4 rounded-md bg-danger-soft px-4 py-2 text-center text-ink">
+            Obrolan tidak ditemukan atau tidak bisa dimuat.{" "}
+            <button type="button" className="underline" onClick={() => router.push("/chat")}>
+              Mulai obrolan baru
+            </button>
+          </p>
+        )}
         {tampil.length === 0 && !mengirim && (
           <div className="m-auto max-w-sm px-6 py-10 text-center">
             <span aria-hidden className="text-5xl">

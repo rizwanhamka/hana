@@ -22,7 +22,13 @@ export async function POST(req: Request) {
   if (!user) return new Response("Unauthorized", { status: 401 });
 
   const parsed = chatBody.safeParse(await req.json().catch(() => ({})));
-  if (!parsed.success) return new Response("Pesan tidak valid.", { status: 400 });
+  if (!parsed.success) {
+    console.warn(
+      "POST /api/chat 400:",
+      Object.keys(parsed.error.flatten().fieldErrors)
+    );
+    return Response.json({ error: "Pesan tidak valid." }, { status: 400 });
+  }
   const { message } = parsed.data;
 
   // 1. Pastikan percakapan milik user (atau buat baru).
