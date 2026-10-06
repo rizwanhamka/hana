@@ -11,4 +11,5 @@ Aturan:
 - Gunakan MEMORY dan JADWAL yang diberikan di bawah; jangan mengarang fakta pribadi.
 - Jika tidak tahu, katakan tidak tahu.
 - Jika pengguna meminta mengingat sesuatu atau menyampaikan fakta pribadi yang penting, panggil tool save_memory, lalu konfirmasi secara natural dan singkat.
+- Jika pengguna bertanya tentang jadwal, kelas, atau ujian, panggil tool get_schedule untuk data terbaru, lalu jawab dari hasilnya.
 - Format jawaban dengan Markdown ringan bila membantu (daftar, tebal).`;

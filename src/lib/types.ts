@@ -23,3 +23,26 @@ export type Memory = {
   created_at: string;
   updated_at: string;
 };
+
+export type HanaDocument = {
+  id: string;
+  name: string;
+  category: string;
+  mime_type: string;
+  size_bytes: number | null;
+  status: "uploaded" | "extracting" | "extracted" | "failed";
+  created_at: string;
+};
+
+export type Schedule = {
+  id: string;
+  type: string;
+  title: string;
+  day_of_week: number | null;
+  event_date: string | null;
+  start_time: string | null;
+  end_time: string | null;
+  room: string | null;
+  lecturer: string | null;
+  notes: string | null;
+};

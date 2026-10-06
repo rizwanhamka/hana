@@ -1,7 +1,12 @@
-import { GoogleGenAI, type Content, type FunctionCall } from "@google/genai";
+import { GoogleGenAI, type Content } from "@google/genai";
 import { z } from "zod";
 import { buildSystemInstruction } from "@/lib/hana/context";
-import { SAVE_MEMORY_DECLARATION, saveMemoryArgs } from "@/lib/hana/tools";
+import {
+  GET_SCHEDULE_DECLARATION,
+  SAVE_MEMORY_DECLARATION,
+  getScheduleArgs,
+  saveMemoryArgs,
+} from "@/lib/hana/tools";
 import { createClient } from "@/lib/supabase/server";
 
 const chatBody = z.object({
@@ -97,7 +102,9 @@ export async function POST(req: Request) {
   // 4. Stream dari Gemini (dengan tool save_memory), simpan jawaban utuh,
   //    buat judul otomatis.
   const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-  const tools = [{ functionDeclarations: [SAVE_MEMORY_DECLARATION] }];
+  const tools = [
+    { functionDeclarations: [SAVE_MEMORY_DECLARATION, GET_SCHEDULE_DECLARATION] },
+  ];
 
   const encoder = new TextEncoder();
   const convId = conversationId;
@@ -116,24 +123,69 @@ export async function POST(req: Request) {
               contents: konten,
               config: { systemInstruction, tools },
             });
-            const calls: FunctionCall[] = [];
+            const roundParts: NonNullable<Content["parts"]> = [];
             for await (const chunk of stream) {
               const t = chunk.text ?? "";
-              if (!t) {
-                if (chunk.functionCalls) calls.push(...chunk.functionCalls);
+              if (t) {
+                full += t;
+                controller.enqueue(encoder.encode(t));
+              }
+              const chunkParts = chunk.candidates?.[0]?.content?.parts;
+              if (chunkParts) {
+                for (const p of chunkParts) {
+                  if (p.text === "") continue;
+                  roundParts.push(p);
+                }
+              }
+            }
+            const toolCalls = roundParts
+              .filter((p) => p.functionCall)
+              .map((p) => p.functionCall!);
+
+            if (toolCalls.length === 0) break;
+
+            const hasil: { id?: string; nama: string; pesan: string }[] = [];
+            for (const c of toolCalls) {
+              if (c.name === "get_schedule") {
+                const g = getScheduleArgs.safeParse(c.args ?? {});
+                let q = supabase
+                  .from("schedules")
+                  .select(
+                    "type, title, day_of_week, event_date, start_time, end_time, room, lecturer, notes"
+                  )
+                  .eq("user_id", user.id)
+                  .limit(50);
+                if (g.success) {
+                  if (g.data.type) q = q.eq("type", g.data.type);
+                  // Jadwal kuliah rutin tidak punya tanggal — jangan filter tanggal.
+                  if (g.data.type !== "kuliah") {
+                    if (g.data.from) q = q.gte("event_date", g.data.from);
+                    if (g.data.to) q = q.lte("event_date", g.data.to);
+                  }
+                }
+                const { data: rows } = await q;
+                hasil.push({
+                  id: c.id,
+                  nama: "get_schedule",
+                  pesan:
+                    rows && rows.length > 0
+                      ? JSON.stringify(rows)
+                      : "Tidak ada jadwal yang cocok.",
+                });
                 continue;
               }
-              full += t;
-              controller.enqueue(encoder.encode(t));
-              if (chunk.functionCalls) calls.push(...chunk.functionCalls);
-            }
-            const simpan = calls.filter((c) => c.name === "save_memory");
-            if (simpan.length === 0) break;
-            const hasil: { nama: string; pesan: string }[] = [];
-            for (const c of simpan) {
+              if (c.name !== "save_memory") {
+                hasil.push({
+                  id: c.id,
+                  nama: c.name ?? "tool",
+                  pesan: "Tool tidak dikenal.",
+                });
+                continue;
+              }
               const args = saveMemoryArgs.safeParse(c.args ?? {});
               if (!args.success) {
                 hasil.push({
+                  id: c.id,
                   nama: c.name ?? "save_memory",
                   pesan: "Gagal: isi 'content' wajib diisi.",
                 });
@@ -147,21 +199,22 @@ export async function POST(req: Request) {
                 source_conversation_id: convId,
               });
               hasil.push({
+                id: c.id,
                 nama: c.name ?? "save_memory",
                 pesan: error ? "Gagal menyimpan memory." : "Memory tersimpan.",
               });
             }
+
             konten.push(
               {
                 role: "model",
-                parts: simpan.map((c) => ({
-                  functionCall: { name: c.name, args: c.args },
-                })),
+                parts: roundParts,
               },
               {
                 role: "user",
                 parts: hasil.map((h) => ({
                   functionResponse: {
+                    ...(h.id ? { id: h.id } : {}),
                     name: h.nama,
                     response: { result: h.pesan },
                   },
@@ -194,7 +247,8 @@ export async function POST(req: Request) {
               // Judul gagal dibuat — biarkan default, tidak mengganggu chat.
             }
           }
-        } catch {
+        } catch (err) {
+          console.error("POST /api/chat stream error:", err);
           controller.error(new Error("Stream terputus."));
           return;
         }

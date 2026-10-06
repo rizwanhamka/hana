@@ -44,3 +44,39 @@ export const SAVE_MEMORY_DECLARATION = {
     required: ["content"],
   },
 };
+
+export const getScheduleArgs = z.object({
+  type: z.enum(["kuliah", "ujian", "lainnya"]).optional(),
+  from: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+  to: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+});
+
+export const GET_SCHEDULE_DECLARATION = {
+  name: "get_schedule",
+  description:
+    "Ambil jadwal kuliah, ujian, atau acara pengguna yang tersimpan. " +
+    "Panggil setiap kali pengguna bertanya tentang jadwal, kelas, atau ujian.",
+  parameters: {
+    type: Type.OBJECT,
+    properties: {
+      type: {
+        type: Type.STRING,
+        description: "Filter: kuliah, ujian, atau lainnya.",
+      },
+      from: {
+        type: Type.STRING,
+        description: "Tanggal mulai YYYY-MM-DD (untuk ujian/event).",
+      },
+      to: {
+        type: Type.STRING,
+        description: "Tanggal akhir YYYY-MM-DD.",
+      },
+    },
+  },
+};
