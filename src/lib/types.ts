@@ -46,3 +46,14 @@ export type Schedule = {
   lecturer: string | null;
   notes: string | null;
 };
+
+export type Transaction = {
+  id: string;
+  source: string | null;
+  merchant: string | null;
+  amount: number;
+  currency: string;
+  category: string | null;
+  occurred_at: string;
+  snippet: string | null;
+};

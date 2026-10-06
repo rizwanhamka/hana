@@ -80,3 +80,39 @@ export const GET_SCHEDULE_DECLARATION = {
     },
   },
 };
+
+export const getSpendingArgs = z.object({
+  from: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+  to: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+  group_by: z.enum(["day", "category"]).optional(),
+});
+
+export const GET_SPENDING_DECLARATION = {
+  name: "get_spending",
+  description:
+    "Ambil ringkasan pengeluaran pengguna dari transaksi tercatat. " +
+    "Panggil setiap kali pengguna bertanya tentang pengeluaran, jajan, atau uang keluar.",
+  parameters: {
+    type: Type.OBJECT,
+    properties: {
+      from: {
+        type: Type.STRING,
+        description: "Tanggal mulai YYYY-MM-DD. Default 30 hari lalu.",
+      },
+      to: {
+        type: Type.STRING,
+        description: "Tanggal akhir YYYY-MM-DD. Default hari ini.",
+      },
+      group_by: {
+        type: Type.STRING,
+        description: "Kelompokkan: day (per hari) atau category (per kategori).",
+      },
+    },
+  },
+};

@@ -12,4 +12,5 @@ Aturan:
 - Jika tidak tahu, katakan tidak tahu.
 - Jika pengguna meminta mengingat sesuatu atau menyampaikan fakta pribadi yang penting, panggil tool save_memory, lalu konfirmasi secara natural dan singkat.
 - Jika pengguna bertanya tentang jadwal, kelas, atau ujian, panggil tool get_schedule untuk data terbaru, lalu jawab dari hasilnya.
+- Jika pengguna bertanya tentang pengeluaran atau uang keluar, panggil tool get_spending untuk data terbaru, lalu jawab dari hasilnya.
 - Format jawaban dengan Markdown ringan bila membantu (daftar, tebal).`;

@@ -3,8 +3,10 @@ import { z } from "zod";
 import { buildSystemInstruction } from "@/lib/hana/context";
 import {
   GET_SCHEDULE_DECLARATION,
+  GET_SPENDING_DECLARATION,
   SAVE_MEMORY_DECLARATION,
   getScheduleArgs,
+  getSpendingArgs,
   saveMemoryArgs,
 } from "@/lib/hana/tools";
 import { createClient } from "@/lib/supabase/server";
@@ -103,7 +105,13 @@ export async function POST(req: Request) {
   //    buat judul otomatis.
   const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
   const tools = [
-    { functionDeclarations: [SAVE_MEMORY_DECLARATION, GET_SCHEDULE_DECLARATION] },
+    {
+      functionDeclarations: [
+        SAVE_MEMORY_DECLARATION,
+        GET_SCHEDULE_DECLARATION,
+        GET_SPENDING_DECLARATION,
+      ],
+    },
   ];
 
   const encoder = new TextEncoder();
@@ -146,6 +154,52 @@ export async function POST(req: Request) {
 
             const hasil: { id?: string; nama: string; pesan: string }[] = [];
             for (const c of toolCalls) {
+              if (c.name === "get_spending") {
+                const parsed = getSpendingArgs.safeParse(c.args ?? {});
+                const args = parsed.success ? parsed.data : {};
+                const kini = new Date();
+                const to = args.to ?? kini.toISOString().slice(0, 10);
+                const from =
+                  args.from ??
+                  new Date(kini.getTime() - 30 * 864e5).toISOString().slice(0, 10);
+                const kelompok = args.group_by ?? "category";
+                const { data: rows } = await supabase
+                  .from("transactions")
+                  .select("merchant, source, amount, category, occurred_at")
+                  .eq("user_id", user.id)
+                  .gte("occurred_at", from)
+                  .lt("occurred_at", `${to}T23:59:59.999Z`)
+                  .order("occurred_at", { ascending: false })
+                  .limit(500);
+                const daftar = rows ?? [];
+                const total = daftar.reduce((s, r) => s + Number(r.amount), 0);
+                const grup = new Map<string, { total: number; count: number }>();
+                for (const r of daftar) {
+                  const kunci =
+                    kelompok === "day"
+                      ? String(r.occurred_at).slice(0, 10)
+                      : (r.category ?? "lainnya");
+                  const ada = grup.get(kunci) ?? { total: 0, count: 0 };
+                  ada.total += Number(r.amount);
+                  ada.count += 1;
+                  grup.set(kunci, ada);
+                }
+                hasil.push({
+                  id: c.id,
+                  nama: "get_spending",
+                  pesan: JSON.stringify({
+                    from,
+                    to,
+                    total,
+                    count: daftar.length,
+                    rincian: [...grup.entries()]
+                      .map(([kunci, v]) => ({ kunci, ...v }))
+                      .sort((a, b) => b.total - a.total)
+                      .slice(0, 20),
+                  }),
+                });
+                continue;
+              }
               if (c.name === "get_schedule") {
                 const g = getScheduleArgs.safeParse(c.args ?? {});
                 let q = supabase
