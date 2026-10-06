@@ -1,7 +1,7 @@
 "use client";
 
-import { Suspense, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LoaderCircle, MailCheck, MailX } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -19,7 +19,7 @@ async function muatStatus(): Promise<StatusGmail> {
 }
 
 const PESAN_GMAIL: Record<string, string> = {
-  ok: "Gmail berhasil terhubung! Sinkronisasi pertama akan berjalan otomatis.",
+  ok: "Gmail berhasil terhubung! Memulai sinkronisasi transaksi...",
   gagal: "Menghubungkan Gmail gagal. Coba lagi ya.",
   "tanpa-token":
     "Google tidak memberikan izin akses offline. Klik Putuskan (jika terhubung), lalu Hubungkan ulang.",
@@ -31,13 +31,14 @@ function KartuGmail() {
   const [sinkron, setSinkron] = useState(false);
   const [hasilSync, setHasilSync] = useState<string | null>(null);
   const [putus, setPutus] = useState(false);
+  const autoSyncRef = useRef(false);
 
   const { data, isPending } = useQuery({
     queryKey: ["gmail-status"],
     queryFn: muatStatus,
   });
 
-  async function sinkronkan() {
+  const sinkronkan = useCallback(async () => {
     setSinkron(true);
     setHasilSync(null);
     const r = await fetch("/api/gmail/sync", { method: "POST" });
@@ -48,11 +49,18 @@ function KartuGmail() {
       return;
     }
     setHasilSync(
-      `Selesai: ${j.diperiksa} email diperiksa, ${j.disimpan} transaksi baru.`
+      `Selesai: ${j.diperiksa} email diperiksa, ${j.disimpan} transaksi baru tersimpan.`
     );
     await queryClient.invalidateQueries({ queryKey: ["gmail-status"] });
     await queryClient.invalidateQueries({ queryKey: ["transactions"] });
-  }
+  }, [queryClient]);
+
+  useEffect(() => {
+    if (hasil === "ok" && data?.connected && !autoSyncRef.current) {
+      autoSyncRef.current = true;
+      void sinkronkan();
+    }
+  }, [hasil, data?.connected, sinkronkan]);
   async function putuskan() {
     await fetch("/api/gmail/status", { method: "DELETE" });
     setPutus(false);
@@ -168,12 +176,98 @@ export default function SettingsPage() {
       <Suspense fallback={<Skeleton className="h-48 w-full" />}>
         <KartuGmail />
       </Suspense>
-      <Card variant="tinted-primary">
-        <p className="h4 text-ink">Segera hadir</p>
-        <p className="b3 mt-1 text-ink-muted">
-          Persona Hana, ekspor data, dan hapus semua data akan diatur dari sini.
-        </p>
-      </Card>
+      <KartuData />
     </div>
+  );
+}
+
+function KartuData() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [hapusBuka, setHapusBuka] = useState(false);
+  const [ketik, setKetik] = useState("");
+  const [menghapus, setMenghapus] = useState(false);
+
+  async function ekspor() {
+    const r = await fetch("/api/data");
+    if (!r.ok) return;
+    const blob = await r.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `hana-export-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function hapusSemua() {
+    if (ketik !== "HAPUS" || menghapus) return;
+    setMenghapus(true);
+    await fetch("/api/data", { method: "DELETE" });
+    setMenghapus(false);
+    setHapusBuka(false);
+    setKetik("");
+    await queryClient.invalidateQueries();
+    router.push("/chat");
+    router.refresh();
+  }
+
+  return (
+    <Card>
+      <p className="h4 text-ink">Datamu</p>
+      <p className="b3 mt-1 text-ink-muted">
+        Unduh seluruh data (obrolan, memory, jadwal, transaksi) atau hapus semuanya.
+      </p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Button size="sm" variant="outline" onClick={ekspor}>
+          Ekspor data
+        </Button>
+        <Button size="sm" variant="danger" onClick={() => setHapusBuka(true)}>
+          Hapus semua data
+        </Button>
+      </div>
+
+      <Modal
+        open={hapusBuka}
+        onClose={() => {
+          setHapusBuka(false);
+          setKetik("");
+        }}
+        title="Hapus semua data?"
+        footer={
+          <>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setHapusBuka(false);
+                setKetik("");
+              }}
+            >
+              Batal
+            </Button>
+            <Button variant="danger" onClick={hapusSemua} loading={menghapus} disabled={ketik !== "HAPUS"}>
+              Ya, hapus semuanya
+            </Button>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-3">
+          <p>
+            Semua obrolan, memory, berkas, jadwal, transaksi, dan koneksi Gmail akan
+            dihapus permanen. Tindakan ini tidak bisa dibatalkan.
+          </p>
+          <label className="b3 font-medium">
+            Ketik HAPUS untuk melanjutkan
+            <input
+              value={ketik}
+              onChange={(e) => setKetik(e.target.value)}
+              placeholder="HAPUS"
+              autoComplete="off"
+              className="mt-1.5 h-11 w-full rounded-md border border-line bg-surface px-4 b2 text-ink outline-none placeholder:text-ink-muted focus:border-primary-500 focus:ring-[3px] focus:ring-primary-200"
+            />
+          </label>
+        </div>
+      </Modal>
+    </Card>
   );
 }

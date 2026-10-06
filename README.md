@@ -36,4 +36,14 @@ npx tsc --noEmit   # wajib bersih
 npm run build      # wajib bersih
 ```
 
+## Catatan fitur
+
+- **PWA**: manifest + ikon + service worker minimal (passthrough, tanpa cache
+  offline). Install: buka di Chrome Android/desktop → "Install Hana".
+- **Ekspor data**: Pengaturan → Ekspor data (unduh JSON).
+- **Hapus semua data**: Pengaturan → Hapus semua data (ketik `HAPUS` untuk
+  konfirmasi). Menghapus obrolan, memory, berkas + file Storage, jadwal,
+  transaksi, dan koneksi Gmail.
+- **Dark mode**: sengaja tidak dibuat (opsional di PRD).
+
 Detail arsitektur & roadmap: `docs/HANA-PRD.md`.

@@ -33,6 +33,11 @@ export async function proxy(request: NextRequest) {
   // Cron memakai CRON_SECRET yang dicek di route-nya masing-masing (Fase 4).
   if (pathname.startsWith("/api/cron/")) return supabaseResponse;
 
+  // Aset PWA harus publik agar browser bisa install (tanpa sesi).
+  if (pathname === "/manifest.webmanifest" || pathname === "/sw.js") {
+    return supabaseResponse;
+  }
+
   if (!user) {
     if (pathname.startsWith("/api/")) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
