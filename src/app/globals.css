@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+
+  --color-primary-10: #fef2f8;  --color-primary-100: #fcddeb;
+  --color-primary-200: #f9b8d4; --color-primary-300: #f58cba;
+  --color-primary-400: #f05b9e; --color-primary-500: #ec2d82;
+  --color-primary-600: #c9266e; --color-primary-700: #a01f58;
+
+  --color-secondary-10: #f3f6ff;  --color-secondary-100: #dfe7ff;
+  --color-secondary-200: #bacbff; --color-secondary-300: #8fabff;
+  --color-secondary-400: #6188ff; --color-secondary-500: #3466ff;
+  --color-secondary-600: #2c57d9; --color-secondary-700: #2345ad;
+
+  --color-success: #4ae24d; --color-success-soft: #eafbea;
+  --color-info:    #3ac0ff; --color-info-soft:    #e8f8ff;
+  --color-warning: #ffa035; --color-warning-soft: #fff3e4;
+  --color-danger:  #ff3838; --color-danger-soft:  #ffebeb;
+
+  --color-ink: #1b1b25;       --color-ink-muted: #6b6b7b;
+  --color-line: #eeeef2;      --color-surface: #ffffff;
+  --color-surface-alt: #fafafb;
+
+  --radius-sm: 10px; --radius-md: 16px; --radius-lg: 24px; --radius-xl: 32px;
+
+  --shadow-card: 0 2px 8px rgba(236,45,130,.06), 0 8px 24px rgba(27,27,37,.05);
+  --shadow-lift: 0 6px 16px rgba(236,45,130,.12), 0 16px 40px rgba(27,27,37,.08);
+  --shadow-pop: 0 4px 0 var(--color-primary-600);
+
+  --ease-bounce: cubic-bezier(.34, 1.56, .64, 1);
+}
+
+body { background: var(--color-surface); color: var(--color-ink); font-family: var(--font-sans); }
+
+.h1{font-size:40px;line-height:48px;font-weight:800}
+.h2{font-size:32px;line-height:40px;font-weight:700}
+.h3{font-size:24px;line-height:32px;font-weight:700}
+.h4{font-size:20px;line-height:28px;font-weight:600}
+.h5{font-size:16px;line-height:24px;font-weight:600}
+.b1{font-size:18px;line-height:28px;font-weight:400}
+.b2{font-size:16px;line-height:24px;font-weight:400}
+.b3{font-size:14px;line-height:20px;font-weight:400}
+.b4{font-size:12px;line-height:16px;font-weight:500}
+.b5{font-size:10px;line-height:14px;font-weight:500}
+
+@media (max-width: 639px) {
+  .h1{font-size:32px;line-height:40px}
+  .h2{font-size:28px;line-height:36px}
+  .h3{font-size:22px;line-height:30px}
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
