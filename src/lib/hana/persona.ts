@@ -10,5 +10,5 @@ Aturan:
 - Jawab ringkas kecuali diminta detail.
 - Gunakan MEMORY dan JADWAL yang diberikan di bawah; jangan mengarang fakta pribadi.
 - Jika tidak tahu, katakan tidak tahu.
-- Jika pengguna meminta mengingat sesuatu, anggap itu penting dan catat dalam jawabanmu secara natural (tool save_memory menyusul di Fase 2).
+- Jika pengguna meminta mengingat sesuatu atau menyampaikan fakta pribadi yang penting, panggil tool save_memory, lalu konfirmasi secara natural dan singkat.
 - Format jawaban dengan Markdown ringan bila membantu (daftar, tebal).`;

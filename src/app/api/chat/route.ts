@@ -1,10 +1,28 @@
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, type Content, type FunctionCall } from "@google/genai";
 import { z } from "zod";
 import { buildSystemInstruction } from "@/lib/hana/context";
+import { SAVE_MEMORY_DECLARATION, saveMemoryArgs } from "@/lib/hana/tools";
 import { createClient } from "@/lib/supabase/server";
 
 const chatBody = z.object({
-  conversationId: z.string().uuid().optional(),
+  conversationId: z
+    .string()
+    .trim()
+    .nullish()
+    .transform((val) => {
+      if (!val) return undefined;
+      const lower = val.toLowerCase();
+      if (
+        lower === "undefined" ||
+        lower === "null" ||
+        lower === "baru" ||
+        lower === "new"
+      ) {
+        return undefined;
+      }
+      return val;
+    })
+    .pipe(z.string().uuid().optional()),
   message: z.string().trim().min(1).max(8000),
 });
 
@@ -72,24 +90,14 @@ export async function POST(req: Request) {
     .eq("conversation_id", conversationId)
     .order("created_at", { ascending: false })
     .limit(20);
-  const contents = (riwayat ?? [])
+  const konten: Content[] = (riwayat ?? [])
     .reverse()
-    .map((m) => ({ role: m.role as "user" | "model", parts: [{ text: m.content }] }));
+    .map((m) => ({ role: m.role, parts: [{ text: m.content }] }));
 
-  // 4. Stream dari Gemini, simpan jawaban utuh, buat judul otomatis.
+  // 4. Stream dari Gemini (dengan tool save_memory), simpan jawaban utuh,
+  //    buat judul otomatis.
   const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-  let stream;
-  try {
-    stream = await ai.models.generateContentStream({
-      model: MODEL,
-      contents,
-      config: { systemInstruction },
-    });
-  } catch {
-    return new Response("Hana lagi tidak bisa menjawab. Coba lagi sebentar ya.", {
-      status: 502,
-    });
-  }
+  const tools = [{ functionDeclarations: [SAVE_MEMORY_DECLARATION] }];
 
   const encoder = new TextEncoder();
   const convId = conversationId;
@@ -100,11 +108,66 @@ export async function POST(req: Request) {
       async start(controller) {
         let full = "";
         try {
-          for await (const chunk of stream) {
-            const t = chunk.text ?? "";
-            if (!t) continue;
-            full += t;
-            controller.enqueue(encoder.encode(t));
+          let putaran = 0;
+          while (putaran < 3) {
+            putaran++;
+            const stream = await ai.models.generateContentStream({
+              model: MODEL,
+              contents: konten,
+              config: { systemInstruction, tools },
+            });
+            const calls: FunctionCall[] = [];
+            for await (const chunk of stream) {
+              const t = chunk.text ?? "";
+              if (!t) {
+                if (chunk.functionCalls) calls.push(...chunk.functionCalls);
+                continue;
+              }
+              full += t;
+              controller.enqueue(encoder.encode(t));
+              if (chunk.functionCalls) calls.push(...chunk.functionCalls);
+            }
+            const simpan = calls.filter((c) => c.name === "save_memory");
+            if (simpan.length === 0) break;
+            const hasil: { nama: string; pesan: string }[] = [];
+            for (const c of simpan) {
+              const args = saveMemoryArgs.safeParse(c.args ?? {});
+              if (!args.success) {
+                hasil.push({
+                  nama: c.name ?? "save_memory",
+                  pesan: "Gagal: isi 'content' wajib diisi.",
+                });
+                continue;
+              }
+              const { error } = await supabase.from("memories").insert({
+                user_id: user.id,
+                content: args.data.content,
+                category: args.data.category,
+                importance: args.data.importance,
+                source_conversation_id: convId,
+              });
+              hasil.push({
+                nama: c.name ?? "save_memory",
+                pesan: error ? "Gagal menyimpan memory." : "Memory tersimpan.",
+              });
+            }
+            konten.push(
+              {
+                role: "model",
+                parts: simpan.map((c) => ({
+                  functionCall: { name: c.name, args: c.args },
+                })),
+              },
+              {
+                role: "user",
+                parts: hasil.map((h) => ({
+                  functionResponse: {
+                    name: h.nama,
+                    response: { result: h.pesan },
+                  },
+                })),
+              }
+            );
           }
           if (full) {
             await supabase.from("messages").insert({
@@ -142,6 +205,7 @@ export async function POST(req: Request) {
       headers: {
         "Content-Type": "text/plain; charset=utf-8",
         "X-Conversation-Id": convId,
+        "Access-Control-Expose-Headers": "X-Conversation-Id",
       },
     }
   );

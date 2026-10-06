@@ -13,3 +13,13 @@ export type Message = {
   content: string;
   created_at: string;
 };
+
+export type Memory = {
+  id: string;
+  content: string;
+  category: string;
+  importance: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+};
