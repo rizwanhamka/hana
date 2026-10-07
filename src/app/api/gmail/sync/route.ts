@@ -25,7 +25,8 @@ export async function POST() {
   try {
     const hasil = await syncGmailUntukUser(supabase, user.id, integ.refresh_token_enc);
     return NextResponse.json(hasil);
-  } catch {
+  } catch (err) {
+    console.error("[api/gmail/sync] Gagal sinkronisasi Gmail:", err);
     return NextResponse.json(
       { error: "Gagal menyinkronkan Gmail. Coba hubungkan ulang." },
       { status: 502 }

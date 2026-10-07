@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
-import { X } from "lucide-react";
+import { CloseIcon } from "@solar-icons/react/linear";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
 import { CardHeader } from "./card";
@@ -78,7 +78,7 @@ export function Modal({ open, onClose, title, children, footer }: ModalProps) {
             aria-label="Tutup dialog"
             className="h-8 w-8"
           >
-            <X className="size-4" aria-hidden />
+            <CloseIcon className="size-4" aria-hidden />
           </Button>
         </CardHeader>
         <div className="b2 text-ink">{children}</div>

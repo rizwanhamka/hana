@@ -3,7 +3,14 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { LoaderCircle, MailCheck, MailX } from "lucide-react";
+import {
+  ExportIcon,
+  LetterIcon,
+  LetterOpenedIcon,
+  LoaderIcon,
+  RefreshCircleIcon,
+  TrashBinTrashIcon,
+} from "@solar-icons/react/linear";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -77,11 +84,11 @@ function KartuGmail() {
   return (
     <Card>
       <div className="flex items-center gap-3">
-        <span className="flex size-10 items-center justify-center rounded-full bg-secondary-10">
+        <span className="flex size-10 items-center justify-center rounded-xl bg-secondary-10">
           {data?.connected ? (
-            <MailCheck className="size-5 text-secondary-500" aria-hidden />
+            <LetterOpenedIcon className="size-5 text-secondary-500 shrink-0" aria-hidden />
           ) : (
-            <MailX className="size-5 text-ink-muted" aria-hidden />
+            <LetterIcon className="size-5 text-ink-muted shrink-0" aria-hidden />
           )}
         </span>
         <div className="min-w-0 flex-1">
@@ -130,8 +137,10 @@ function KartuGmail() {
           <>
             <Button size="sm" variant="soft" onClick={sinkronkan} loading={sinkron}>
               {sinkron ? (
-                <LoaderCircle className="size-4 animate-spin" aria-hidden />
-              ) : null}
+                <LoaderIcon className="size-4 animate-spin shrink-0" aria-hidden />
+              ) : (
+                <RefreshCircleIcon className="size-4 shrink-0" aria-hidden />
+              )}
               Sinkronkan sekarang
             </Button>
             <Button size="sm" variant="outline" onClick={() => setPutus(true)}>
@@ -140,6 +149,7 @@ function KartuGmail() {
           </>
         ) : (
           <Button size="sm" onClick={hubungkan}>
+            <LetterOpenedIcon className="size-4 shrink-0" aria-hidden />
             Hubungkan Gmail
           </Button>
         )}
@@ -220,10 +230,10 @@ function KartuData() {
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
         <Button size="sm" variant="outline" onClick={ekspor}>
-          Ekspor data
+          <ExportIcon className="size-4 shrink-0" aria-hidden /> Ekspor data
         </Button>
         <Button size="sm" variant="danger" onClick={() => setHapusBuka(true)}>
-          Hapus semua data
+          <TrashBinTrashIcon className="size-4 shrink-0" aria-hidden /> Hapus semua data
         </Button>
       </div>
 

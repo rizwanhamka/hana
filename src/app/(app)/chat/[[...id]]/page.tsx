@@ -3,7 +3,12 @@
 import { Suspense, use, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArchiveDownIcon, CalendarDateIcon, NotesIcon, Wallet2Icon } from "@solar-icons/react/linear";
+import {
+  ArchiveDownIcon,
+  CalendarDateIcon,
+  NotesIcon,
+  Wallet2Icon,
+} from "@solar-icons/react/linear";
 import type { Conversation, Message } from "@/lib/types";
 import { ChatBubble } from "@/components/chat/chat-bubble";
 import { Composer } from "@/components/chat/composer";
@@ -12,7 +17,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 type Detail = { conversation: Conversation; messages: Message[] };
 
-// Contoh pembuka — satu per kemampuan utama Hana (jadwal, memory, pengeluaran).
 const SUGESTI = [
   { ikon: CalendarDateIcon, teks: "Besok kuliah apa aja?" },
   { ikon: NotesIcon, teks: "Apa yang kamu ingat tentangku?" },
@@ -25,7 +29,6 @@ async function muatDetail(id: string): Promise<Detail> {
   return r.json();
 }
 
-// Ambil pesan error ramah dari respons API (JSON {error} atau teks pendek).
 async function bacaPesanError(r: Response): Promise<string> {
   const bawaan = "Hana lagi tidak bisa menjawab. Coba lagi sebentar ya.";
   try {
@@ -38,9 +41,62 @@ async function bacaPesanError(r: Response): Promise<string> {
       if (teks.length < 200) return teks;
     }
   } catch {
-    // abaikan, pakai pesan bawaan
+    // abaikan
   }
   return bawaan;
+}
+
+function ChatPageSkeleton() {
+  return (
+    <div className="flex h-full min-h-0 flex-col animate-smooth-in" aria-hidden>
+      <div className="flex h-11 shrink-0 items-center mb-1">
+        <Skeleton className="h-4 w-32 rounded-md" />
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bento-scroll">
+        <ChatThreadSkeleton />
+      </div>
+      <div className="shrink-0 pt-2 pb-1">
+        <div className="mx-auto w-full max-w-2xl">
+          <Skeleton className="h-14 w-full rounded-xl" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ChatThreadSkeleton() {
+  return (
+    <div
+      className="mx-auto w-full max-w-2xl flex flex-col gap-4 px-1 py-3 animate-smooth-in"
+      aria-label="Memuat pesan obrolan…"
+    >
+      {/* 1. Model message */}
+      <div className="flex items-start gap-2.5">
+        <Skeleton className="size-8 rounded-full shrink-0" />
+        <div className="space-y-2 rounded-[24px_24px_24px_6px] bg-surface-alt/70 p-4 w-[65%] border border-line/60">
+          <Skeleton className="h-3.5 w-4/5 rounded-md" />
+          <Skeleton className="h-3.5 w-3/5 rounded-md" />
+        </div>
+      </div>
+
+      {/* 2. User message */}
+      <div className="flex justify-end">
+        <div className="rounded-[24px_24px_6px_24px] bg-primary-100/50 p-4 w-[48%] border border-primary-200/40">
+          <Skeleton className="h-3.5 w-full rounded-md bg-primary-200/60" />
+        </div>
+      </div>
+
+      {/* 3. Model message longer */}
+      <div className="flex items-start gap-2.5">
+        <Skeleton className="size-8 rounded-full shrink-0" />
+        <div className="space-y-2 rounded-[24px_24px_24px_6px] bg-surface-alt/70 p-4 w-[78%] border border-line/60">
+          <Skeleton className="h-3.5 w-full rounded-md" />
+          <Skeleton className="h-3.5 w-5/6 rounded-md" />
+          <Skeleton className="h-3.5 w-2/5 rounded-md" />
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export default function ChatPage({
@@ -49,15 +105,7 @@ export default function ChatPage({
   params: Promise<{ id?: string[] }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-4" aria-hidden>
-          <Skeleton className="h-7 w-48" />
-          <Skeleton className="h-20 w-full" />
-          <Skeleton className="h-20 w-4/5" />
-        </div>
-      }
-    >
+    <Suspense fallback={<ChatPageSkeleton />}>
       <ChatView params={params} />
     </Suspense>
   );
@@ -70,7 +118,6 @@ function isUuid(id?: string | null): boolean {
   return Boolean(id && UUID_REGEX.test(id.trim()));
 }
 
-// key me-reset state tiap pindah percakapan.
 function ChatView({ params }: { params: Promise<{ id?: string[] }> }) {
   const { id } = use(params);
   const rawId = id?.[0];
@@ -89,7 +136,11 @@ function ChatThread({ convId }: { convId: string | undefined }) {
   const abortRef = useRef<AbortController | null>(null);
   const daftarRef = useRef<HTMLDivElement>(null);
 
-  const { data, isError: gagalMuat } = useQuery({
+  const {
+    data,
+    isError: gagalMuat,
+    isLoading: sedangMemuat,
+  } = useQuery({
     queryKey: ["conversation", convId],
     queryFn: () => muatDetail(convId!),
     enabled: !!convId && isUuid(convId),
@@ -101,20 +152,25 @@ function ChatThread({ convId }: { convId: string | undefined }) {
     ...overlay,
     ...(potongan
       ? [
-        {
-          id: "stream",
-          role: "model",
-          content: potongan,
-          created_at: new Date().toISOString(),
-        } as Message,
-      ]
+          {
+            id: "stream",
+            role: "model",
+            content: potongan,
+            created_at: new Date().toISOString(),
+          } as Message,
+        ]
       : []),
   ];
 
   useEffect(() => {
     const el = daftarRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [tampil.length, potongan]);
+    if (el) {
+      el.scrollTo({
+        top: el.scrollHeight,
+        behavior: potongan ? "instant" : "smooth",
+      });
+    }
+  }, [tampil.length, potongan, sedangMemuat]);
 
   async function kirim(teks: string) {
     if (mengirim) return;
@@ -136,33 +192,52 @@ function ChatThread({ convId }: { convId: string | undefined }) {
       const r = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          conversationId: aktifConvId,
-          message: teks,
-        }),
+        body: JSON.stringify({ conversationId: aktifConvId, message: teks }),
         signal: abort.signal,
       });
-      if (!r.ok || !r.body) {
-        throw new Error(await bacaPesanError(r));
-      }
+      if (!r.ok || !r.body) throw new Error(await bacaPesanError(r));
       const idBaru = r.headers.get("X-Conversation-Id");
       const reader = r.body.getReader();
       const decoder = new TextDecoder();
       let semua = "";
-      for (; ;) {
+      for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
         semua += decoder.decode(value, { stream: true });
         setPotongan(semua);
       }
       const selesaiId = (idBaru && isUuid(idBaru) ? idBaru : undefined) ?? convId;
+
+      if (selesaiId) {
+        // Pre-populate react-query cache so switching to ID has ZERO flicker
+        const pesanAi: Message = {
+          id: `msg-${Date.now()}`,
+          role: "model",
+          content: semua,
+          created_at: new Date().toISOString(),
+          conversation_id: selesaiId,
+        };
+
+        queryClient.setQueryData(["conversation", selesaiId], (lama: Detail | undefined) => {
+          const listLama = lama?.messages ?? (convId ? (data?.messages ?? []) : []);
+          return {
+            conversation: lama?.conversation ?? {
+              id: selesaiId,
+              title: teks.slice(0, 32),
+              created_at: pesanUser.created_at,
+              updated_at: new Date().toISOString(),
+              is_archived: false,
+            },
+            messages: [...listLama, pesanUser, pesanAi],
+          };
+        });
+      }
+
       setOverlay([]);
       setPotongan("");
       await queryClient.invalidateQueries({ queryKey: ["conversations"] });
       if (selesaiId) {
-        await queryClient.invalidateQueries({
-          queryKey: ["conversation", selesaiId],
-        });
+        await queryClient.invalidateQueries({ queryKey: ["conversation", selesaiId] });
       }
       if (!convId && idBaru && isUuid(idBaru)) {
         router.replace(`/chat/${idBaru}`);
@@ -176,7 +251,9 @@ function ChatThread({ convId }: { convId: string | undefined }) {
         setOverlay([]);
         setPotongan("");
         setPemberitahuan(
-          e instanceof Error && e.message ? e.message : "Hana lagi tidak bisa menjawab. Coba lagi sebentar ya."
+          e instanceof Error && e.message
+            ? e.message
+            : "Hana lagi tidak bisa menjawab. Coba lagi sebentar ya."
         );
       }
     } finally {
@@ -200,73 +277,126 @@ function ChatThread({ convId }: { convId: string | undefined }) {
     router.push("/chat");
   }
 
+  const isEmptyState = !convId && tampil.length === 0 && !mengirim;
+
   return (
-    <div className="mx-auto flex h-full min-h-0 w-full max-w-3xl flex-col">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <p className="h4 min-w-0 flex-1 truncate text-ink">
-          {convId ? (data?.conversation.title ?? "Memuat…") : "Obrolan baru"}
-        </p>
-        {convId && (
-          <Button variant="ghost" size="sm" onClick={arsipkan} aria-label="Arsipkan obrolan" className="shrink-0">
-            <ArchiveDownIcon className="size-4 shrink-0" aria-hidden /> Arsipkan
+    <div className="flex h-full min-h-0 flex-col animate-smooth-in">
+      {/* ── Chat header — compact, no border dominance ── */}
+      <div className="flex h-11 shrink-0 items-center justify-between gap-2 mb-1">
+        {convId && sedangMemuat ? (
+          <div className="flex items-center gap-2">
+            <Skeleton className="h-4 w-36 rounded-md" />
+          </div>
+        ) : (
+          <p className="b4 min-w-0 flex-1 truncate font-semibold text-ink-muted">
+            {convId ? (data?.conversation.title ?? "Obrolan") : "Obrolan baru"}
+          </p>
+        )}
+        {convId && !sedangMemuat && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={arsipkan}
+            aria-label="Arsipkan obrolan"
+            className="shrink-0 h-7 px-2 rounded-lg gap-1.5 transition-colors hover:bg-surface-alt"
+          >
+            <ArchiveDownIcon className="size-3.5 shrink-0" aria-hidden />
+            <span className="b5 font-semibold">Arsipkan</span>
           </Button>
         )}
       </div>
 
-      <div ref={daftarRef} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-4">
-        {convId && gagalMuat && (
-          <p role="alert" className="b4 rounded-md bg-danger-soft px-4 py-2 text-center text-ink">
-            Obrolan tidak ditemukan atau tidak bisa dimuat.{" "}
-            <button type="button" className="underline" onClick={() => router.push("/chat")}>
-              Mulai obrolan baru
-            </button>
-          </p>
-        )}
-        {tampil.length === 0 && !mengirim && (
-          <div className="m-auto max-w-sm px-6 py-10 text-center">
-            <span aria-hidden className="text-5xl">
-              🌸
-            </span>
-            <p className="h4 mt-2 text-ink">Halo! Mau ngobrol apa hari ini?</p>
-            <p className="b3 mt-1 text-ink-muted">
-              Tanya jadwal, titip ingatan, atau sekadar cerita.
-            </p>
-            <div className="mt-4 flex flex-wrap justify-center gap-2">
-              {SUGESTI.map(({ ikon: Ikon, teks }) => (
-                <Button
-                  key={teks}
-                  variant="outline"
-                  size="sm"
-                  onClick={() => kirim(teks)}
+      {/* ── Message area — scrollable ── */}
+      <div
+        ref={daftarRef}
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto bento-scroll"
+      >
+        {/* Loading existing conversation skeleton */}
+        {convId && sedangMemuat && <ChatThreadSkeleton />}
+
+        {/* Inner container: max-width for readability, auto margin */}
+        {!sedangMemuat && (
+          <div className="mx-auto w-full max-w-2xl flex flex-col gap-4 px-1 py-2">
+            {convId && gagalMuat && (
+              <p
+                role="alert"
+                className="b4 rounded-xl bg-danger-soft px-4 py-3 text-center text-ink animate-smooth-in"
+              >
+                Obrolan tidak ditemukan.{" "}
+                <button
+                  type="button"
+                  className="underline font-semibold hover:text-danger transition-colors"
+                  onClick={() => router.push("/chat")}
                 >
-                  <Ikon className="size-4 shrink-0" aria-hidden />
-                  {teks}
-                </Button>
-              ))}
-            </div>
+                  Mulai baru
+                </button>
+              </p>
+            )}
+
+            {/* Empty state (new chat) */}
+            {isEmptyState && (
+              <div className="flex flex-1 flex-col items-center justify-center py-12 text-center animate-smooth-in">
+                <span
+                  aria-hidden
+                  className="text-[48px] leading-none select-none transition-transform hover:scale-110 duration-200"
+                >
+                  🌸
+                </span>
+                <h1 className="h4 mt-4 text-ink font-semibold">Halo! Mau ngobrol apa?</h1>
+                <p className="b3 mt-1.5 text-ink-muted max-w-[280px]">
+                  Tanya jadwal, titip ingatan, atau sekadar cerita.
+                </p>
+                <div className="mt-5 flex flex-wrap justify-center gap-2">
+                  {SUGESTI.map(({ ikon: Ikon, teks }) => (
+                    <button
+                      key={teks}
+                      onClick={() => kirim(teks)}
+                      className="flex items-center gap-2 rounded-xl border border-line bg-surface px-3.5 py-2 b3 text-ink shadow-2xs hover:bg-primary-10 hover:border-primary-200 hover:text-primary-700 hover:-translate-y-0.5 active:translate-y-0 active:scale-98 transition-all duration-200"
+                    >
+                      <Ikon className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
+                      {teks}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Messages */}
+            {tampil.map((m) => (
+              <ChatBubble key={m.id} message={m} streaming={m.id === "stream"} />
+            ))}
+
+            {/* Typing indicator */}
+            {mengirim && !potongan && tampil.length > 0 && (
+              <ChatBubble
+                message={{
+                  id: "typing",
+                  role: "model",
+                  content: "",
+                  created_at: new Date().toISOString(),
+                }}
+              />
+            )}
+
+            {/* Error notification */}
+            {pemberitahuan && (
+              <p
+                role="alert"
+                className="b4 rounded-xl bg-danger-soft px-4 py-3 text-center text-ink animate-smooth-in"
+              >
+                {pemberitahuan}
+              </p>
+            )}
           </div>
-        )}
-        {tampil.map((m) => (
-          <ChatBubble key={m.id} message={m} streaming={m.id === "stream"} />
-        ))}
-        {mengirim && !potongan && tampil.length > 0 && (
-          <ChatBubble
-            message={{
-              id: "typing",
-              role: "model",
-              content: "",
-              created_at: new Date().toISOString(),
-            }}
-          />
-        )}
-        {pemberitahuan && (
-          <p role="alert" className="b4 rounded-md bg-danger-soft px-4 py-2 text-center text-ink">
-            {pemberitahuan}
-          </p>
         )}
       </div>
 
-      <Composer onSend={kirim} onStop={hentikan} sending={mengirim} />
+      {/* ── Composer — anchored bottom, same max-width as messages ── */}
+      <div className="shrink-0 pt-2 pb-1">
+        <div className="mx-auto w-full max-w-2xl">
+          <Composer onSend={kirim} onStop={hentikan} sending={mengirim} />
+        </div>
+      </div>
     </div>
   );
 }

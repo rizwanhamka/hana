@@ -1,5 +1,11 @@
 import type { HTMLAttributes } from "react";
-import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from "lucide-react";
+import {
+  CheckCircleIcon,
+  CloseIcon,
+  DangerCircleIcon,
+  DangerTriangleIcon,
+  InfoCircleIcon,
+} from "@solar-icons/react/linear";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
@@ -20,10 +26,10 @@ const toast = cva(
 );
 
 const icons = {
-  success: CircleCheck,
-  info: Info,
-  warning: TriangleAlert,
-  danger: CircleAlert,
+  success: CheckCircleIcon,
+  info: InfoCircleIcon,
+  warning: DangerTriangleIcon,
+  danger: DangerCircleIcon,
 } as const;
 
 const iconColor = {
@@ -67,7 +73,7 @@ export function Toast({
           aria-label="Tutup notifikasi"
           className="h-8 w-8"
         >
-          <X className="size-4" aria-hidden />
+          <CloseIcon className="size-4" aria-hidden />
         </Button>
       )}
     </div>

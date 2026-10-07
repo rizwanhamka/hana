@@ -23,13 +23,22 @@ export async function GET(req: Request) {
   const cookieState = (await cookies()).get("gmail_state")?.value;
 
   if (url.searchParams.get("error") || !code || !state || state !== cookieState) {
+    console.error("[gmail/callback] Validasi gagal:", {
+      googleError: url.searchParams.get("error"),
+      hasCode: !!code,
+      stateParam: state,
+      cookieState: cookieState,
+    });
     return ke("gagal");
   }
 
   try {
     const token = await tukarKode(code);
-    if (!token.refresh_token) return ke("tanpa-token");
-    await supabase.from("integrations").upsert(
+    if (!token.refresh_token) {
+      console.warn("[gmail/callback] Google tidak mengembalikan refresh_token.");
+      return ke("tanpa-token");
+    }
+    const { error: dbError } = await supabase.from("integrations").upsert(
       {
         user_id: user.id,
         provider: "gmail",
@@ -37,8 +46,13 @@ export async function GET(req: Request) {
       },
       { onConflict: "user_id" }
     );
+    if (dbError) {
+      console.error("[gmail/callback] Gagal simpan ke Supabase integrations:", dbError);
+      return ke("gagal");
+    }
     return ke("ok");
-  } catch {
+  } catch (err) {
+    console.error("[gmail/callback] Exception saat memproses callback Gmail:", err);
     return ke("gagal");
   }
 }

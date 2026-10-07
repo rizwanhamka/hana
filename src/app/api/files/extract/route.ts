@@ -2,7 +2,7 @@ import { GoogleGenAI } from "@google/genai";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
-  PROMPT_EKSTRAK,
+  buildPromptEkstrak,
   SKEMA_EKSTRAK,
   saringBaris,
 } from "@/lib/hana/schedule";
@@ -29,7 +29,7 @@ export async function POST(req: Request) {
 
   const { data: doc } = await supabase
     .from("documents")
-    .select("id, storage_path, mime_type")
+    .select("id, name, category, storage_path, mime_type")
     .eq("id", parsed.data.documentId)
     .eq("user_id", user.id)
     .single();
@@ -42,10 +42,15 @@ export async function POST(req: Request) {
     const { data: blob, error: dlErr } = await supabase.storage
       .from("hana-files")
       .download(doc.storage_path);
-    if (dlErr || !blob) throw new Error("unduh");
+    if (dlErr || !blob) throw new Error("Gagal mengunduh berkas dari storage.");
 
     const base64 = Buffer.from(await blob.arrayBuffer()).toString("base64");
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+    const prompt = buildPromptEkstrak({
+      name: doc.name,
+      category: doc.category,
+    });
+
     const hasil = await ai.models.generateContent({
       model: MODEL,
       contents: [
@@ -53,20 +58,36 @@ export async function POST(req: Request) {
           role: "user",
           parts: [
             { inlineData: { mimeType: doc.mime_type, data: base64 } },
-            { text: PROMPT_EKSTRAK },
+            { text: prompt },
           ],
         },
       ],
-      config: { responseMimeType: "application/json", responseSchema: SKEMA_EKSTRAK },
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: SKEMA_EKSTRAK,
+      },
     });
 
-    const baris = saringBaris(JSON.parse(hasil.text ?? "[]"));
+    let rawJson: unknown = [];
+    try {
+      let rawText = hasil.text?.trim() ?? "[]";
+      if (rawText.startsWith("```")) {
+        rawText = rawText.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
+      }
+      rawJson = JSON.parse(rawText);
+    } catch (parseErr) {
+      console.warn("[EXTRACT_JSON_PARSE_WARN]", parseErr, hasil.text);
+    }
+
+    const baris = saringBaris(rawJson);
     await supabase
       .from("documents")
       .update({ status: "extracted", extracted_text: JSON.stringify(baris) })
       .eq("id", doc.id);
+
     return NextResponse.json({ schedules: baris });
-  } catch {
+  } catch (err) {
+    console.error("[EXTRACT_SCHEDULE_ERROR]", err);
     await supabase.from("documents").update({ status: "failed" }).eq("id", doc.id);
     return NextResponse.json(
       { error: "Gagal mengekstrak jadwal. Coba lagi ya." },

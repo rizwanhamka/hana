@@ -8,14 +8,15 @@ import { segarkanToken } from "./oauth";
 
 const MODEL = process.env.GEMINI_MODEL ?? "gemini-3.5-flash";
 const QUERY =
-  "from:(gopay OR ovo OR dana OR shopeepay OR bca OR bri OR mandiri OR jago) newer_than:2d";
-const MAKS_PESAN = 20;
+  "from:(gopay OR gojek OR ovo OR dana OR shopeepay OR shopee OR bca OR bri OR mandiri OR jago OR bni OR wondr OR seabank OR flip OR jenius OR blu OR cimb OR permatabank) newer_than:45d";
+const MAKS_PESAN = 50;
 
 const hasilParse = z.object({
   merchant: z.string().trim().max(200).nullable().catch(null),
   amount: z.number().positive().max(1e12),
   currency: z.string().trim().max(8).catch("IDR"),
   source: z.string().trim().max(60).nullable().catch(null),
+  category: z.string().trim().max(40).catch("lainnya"),
   occurred_at: z.string().trim().min(1).max(40),
   is_transaction: z.boolean(),
 });
@@ -27,6 +28,7 @@ const SKEMA_PARSE = {
     amount: { type: Type.NUMBER },
     currency: { type: Type.STRING },
     source: { type: Type.STRING },
+    category: { type: Type.STRING },
     occurred_at: { type: Type.STRING },
     is_transaction: { type: Type.BOOLEAN },
   },
@@ -34,12 +36,84 @@ const SKEMA_PARSE = {
 };
 
 type GmailList = { messages?: { id: string }[] };
+
+type GmailPart = {
+  partId?: string;
+  mimeType?: string;
+  body?: { size?: number; data?: string };
+  parts?: GmailPart[];
+};
+
 type GmailPesan = {
   id: string;
   snippet?: string;
   internalDate?: string;
-  payload?: { headers?: { name: string; value: string }[] };
+  payload?: GmailPart & { headers?: { name: string; value: string }[] };
 };
+
+function stripHtml(html: string): string {
+  return html
+    .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, " ")
+    .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&#39;/gi, "'")
+    .replace(/&quot;/gi, '"')
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function extractBodyText(part?: GmailPart): string {
+  if (!part) return "";
+
+  if (part.mimeType === "text/plain" && part.body?.data) {
+    try {
+      return Buffer.from(part.body.data, "base64url").toString("utf-8");
+    } catch {
+      return "";
+    }
+  }
+
+  if (part.parts && part.parts.length > 0) {
+    for (const sub of part.parts) {
+      if (sub.mimeType === "text/plain" && sub.body?.data) {
+        try {
+          return Buffer.from(sub.body.data, "base64url").toString("utf-8");
+        } catch {
+          // Lanjut ke subpart berikutnya
+        }
+      }
+    }
+    for (const sub of part.parts) {
+      const txt = extractBodyText(sub);
+      if (txt) return txt;
+    }
+    for (const sub of part.parts) {
+      if (sub.mimeType === "text/html" && sub.body?.data) {
+        try {
+          const html = Buffer.from(sub.body.data, "base64url").toString("utf-8");
+          return stripHtml(html);
+        } catch {
+          // Lanjut ke subpart berikutnya
+        }
+      }
+    }
+  }
+
+  if (part.mimeType === "text/html" && part.body?.data) {
+    try {
+      const html = Buffer.from(part.body.data, "base64url").toString("utf-8");
+      return stripHtml(html);
+    } catch {
+      return "";
+    }
+  }
+
+  return "";
+}
 
 async function gmail<T>(
   path: string,
@@ -88,12 +162,18 @@ export async function syncGmailUntukUser(
   for (const id of baru) {
     try {
       const msg = await gmail<GmailPesan>(`/users/me/messages/${id}`, access_token, {
-        format: "metadata",
-        metadataHeaders: ["From", "Subject", "Date"],
+        format: "full",
       });
       const header = (n: string) =>
         msg.payload?.headers?.find((h) => h.name.toLowerCase() === n)?.value ?? "";
-      const teks = `Dari: ${header("from")}\nSubjek: ${header("subject")}\nTanggal: ${header("date")}\nIsi: ${msg.snippet ?? ""}`;
+
+      const bodyText = extractBodyText(msg.payload);
+      const isiTeks =
+        (bodyText && bodyText.trim().length > 20
+          ? bodyText.trim().slice(0, 3000)
+          : msg.snippet) ?? "";
+
+      const teks = `Dari: ${header("from")}\nSubjek: ${header("subject")}\nTanggal: ${header("date")}\nIsi:\n${isiTeks}`;
       const hasil = await ai.models.generateContent({
         model: MODEL,
         contents: [
@@ -102,10 +182,14 @@ export async function syncGmailUntukUser(
             parts: [
               {
                 text:
-                  "Ekstrak notifikasi transaksi keuangan dari email berikut. Kembalikan JSON: " +
-                  "merchant (nama merchant/penerima), amount (nominal sebagai angka), currency (default IDR), " +
-                  "source (e-wallet/bank mis. GoPay/BCA/QRIS), occurred_at (waktu transaksi ISO), " +
-                  "is_transaction (true hanya untuk notifikasi uang keluar/masuk beneran; false untuk promo, OTP, atau email lain).\n\n" +
+                  "Ekstrak notifikasi transaksi keuangan dari email berikut. Kembalikan JSON:\n" +
+                  "- merchant: nama merchant / penerima / tujuan transfer (mis. QRIS INDOMARET, Shopee)\n" +
+                  "- amount: nominal transaksi sebagai angka positif murni (mis. 11400 atau 12200)\n" +
+                  "- currency: default 'IDR'\n" +
+                  "- source: nama bank atau e-wallet (mis. wondr by BNI, SeaBank, GoPay, BCA)\n" +
+                  "- category: kategori pengeluaran (makanan, belanja, transportasi, tagihan, transfer, atau lainnya)\n" +
+                  "- occurred_at: waktu transaksi dalam format ISO (mis. 2026-09-26T10:51:00Z)\n" +
+                  "- is_transaction: true HANYA jika email ini adalah bukti/konfirmasi pembayaran atau transaksi uang keluar/masuk; false untuk promo, penawaran, OTP, atau buletin.\n\n" +
                   teks,
               },
             ],
@@ -130,13 +214,15 @@ export async function syncGmailUntukUser(
           merchant: p.data.merchant,
           amount: p.data.amount,
           currency: p.data.currency || "IDR",
+          category: p.data.category || "lainnya",
           occurred_at: occurred.toISOString(),
-          snippet: (msg.snippet ?? "").slice(0, 500),
+          snippet: isiTeks.slice(0, 500),
         },
         { onConflict: "user_id,gmail_message_id", ignoreDuplicates: true }
       );
       disimpan++;
-    } catch {
+    } catch (err) {
+      console.error(`[gmail/sync] Gagal proses pesan ${id}:`, err);
       dilewati++;
     }
   }

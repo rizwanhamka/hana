@@ -1,5 +1,5 @@
 import type { ButtonHTMLAttributes } from "react";
-import { LoaderCircle } from "lucide-react";
+import { LoaderIcon } from "@solar-icons/react/linear";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
@@ -51,7 +51,7 @@ export function Button({
       disabled={loading || props.disabled}
       {...props}
     >
-      {loading && <LoaderCircle className="size-4 animate-spin" aria-hidden />}
+      {loading && <LoaderIcon className="size-4 animate-spin shrink-0" aria-hidden />}
       {children}
     </button>
   );

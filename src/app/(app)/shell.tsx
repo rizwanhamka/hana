@@ -25,8 +25,6 @@ import {
   SettingsMinimalisticIcon,
   TrashBinTrashIcon,
   Wallet2Icon,
-
-  ClockCircleIcon,
   AltArrowRightIcon,
 } from "@solar-icons/react/linear";
 import { createClient } from "@/lib/supabase/client";
@@ -55,9 +53,6 @@ const MORE_NAV = [
   { href: "/schedule", label: "Jadwal", icon: CalendarDateIcon },
 ];
 
-/* ─────────────── Rupiah formatter ─────────────── */
-/* (formatRp/formatRpPenuh dari @/lib/format) */
-
 /* ─────────────── Sidebar Body ─────────────── */
 function SidebarBody({
   onNavigate,
@@ -74,7 +69,7 @@ function SidebarBody({
   const [cari, setCari] = useState("");
   const [hapusConfirm, setHapusConfirm] = useState<string | null>(null);
 
-  const { data: obrolan } = useQuery({
+  const { data: obrolan, isLoading: loadingObrolan } = useQuery({
     queryKey: ["conversations"],
     queryFn: async (): Promise<Conversation[]> => {
       const r = await fetch("/api/conversations");
@@ -99,7 +94,6 @@ function SidebarBody({
     try {
       await fetch(`/api/conversations/${id}`, { method: "DELETE" });
     } catch {
-      // fallback: archive instead
       await fetch(`/api/conversations/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -121,16 +115,16 @@ function SidebarBody({
         aria-current={active ? "page" : undefined}
         title={collapsed ? label : undefined}
         className={cn(
-          "group flex items-center gap-3 rounded-xl px-3 b3 transition-all duration-200",
-          collapsed ? "h-10 w-10 justify-center" : "h-10",
+          "group flex items-center gap-2.5 rounded-lg px-2.5 b3 transition-all duration-150",
+          collapsed ? "h-9 w-9 justify-center" : "h-9",
           active
             ? "bg-primary-100/60 font-semibold text-primary-700"
-            : "text-ink-muted hover:bg-primary-10 hover:text-ink"
+            : "text-ink-muted hover:bg-surface-alt hover:text-ink"
         )}
       >
         <Icon
           className={cn(
-            "size-[18px] shrink-0 transition-colors",
+            "size-[17px] shrink-0",
             active ? "text-primary-600" : "text-ink-muted group-hover:text-ink"
           )}
           aria-hidden
@@ -143,88 +137,77 @@ function SidebarBody({
   /* ── Collapsed sidebar: icon-only ── */
   if (collapsed) {
     return (
-      <div className="flex h-full flex-col items-center gap-1 py-4">
-        {/* Logo */}
+      <div className="flex h-full flex-col items-center gap-1 py-3">
         <Link
           href="/chat"
           onClick={onNavigate}
-          className="mb-3 flex size-10 items-center justify-center rounded-xl bg-primary-10 text-xl transition-transform hover:scale-105"
+          className="mb-2 flex size-9 items-center justify-center rounded-xl bg-primary-10 text-lg transition-transform hover:scale-105 active:scale-95"
           title="Hana"
         >
           🌸
         </Link>
-
-        {/* New chat */}
         <button
           onClick={() => router.push("/chat")}
-          className="flex size-10 items-center justify-center rounded-xl bg-primary-500 text-white shadow-sm transition-all hover:bg-primary-400 hover:-translate-y-px"
+          className="mb-1 flex size-9 items-center justify-center rounded-lg bg-primary-500 text-white transition-all hover:bg-primary-400 hover:-translate-y-px active:scale-95"
           title="Obrolan baru"
         >
-          <AddCircleIcon className="size-[18px]" aria-hidden />
+          <AddCircleIcon className="size-[17px]" aria-hidden />
         </button>
-
-        <div className="my-2 h-px w-6 bg-line" />
-
-        {/* Main nav icons */}
+        <div className="my-1 h-px w-5 bg-line" />
         {NAV.map((n) => navItem(n.href, n.label, n.icon))}
         {MORE_NAV.map((n) => navItem(n.href, n.label, n.icon))}
-
         <div className="flex-1" />
-
-        {/* Expand button */}
         <button
           onClick={onToggleCollapse}
-          className="flex size-10 items-center justify-center rounded-xl text-ink-muted hover:bg-surface-alt hover:text-ink transition-colors"
+          className="flex size-9 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-alt hover:text-ink transition-colors"
           title="Perluas sidebar"
         >
-          <AltArrowRightIcon className="size-[18px]" aria-hidden />
+          <AltArrowRightIcon className="size-[17px]" aria-hidden />
         </button>
-
-        {/* Logout */}
         <button
           onClick={logout}
-          className="flex size-10 items-center justify-center rounded-xl text-ink-muted hover:bg-danger-soft hover:text-danger transition-colors"
+          className="flex size-9 items-center justify-center rounded-lg text-ink-muted hover:bg-danger-soft hover:text-danger transition-colors"
           title="Keluar"
         >
-          <Logout2Icon className="size-[18px]" aria-hidden />
+          <Logout2Icon className="size-[17px]" aria-hidden />
         </button>
       </div>
     );
   }
 
-  /* ── Full sidebar: satu panel ── */
+  /* ── Full sidebar ── */
   return (
-    <div className="flex h-full flex-col gap-4 rounded-2xl bg-surface p-4 shadow-bento">
-      {/* ── Header ── */}
-      <div>
-        <div className="flex items-center justify-between">
-          <Link href="/chat" onClick={onNavigate} className="flex items-center gap-2.5">
-            <span
-              aria-hidden
-              className="flex size-9 items-center justify-center rounded-xl bg-primary-10 text-xl"
-            >
-              🌸
-            </span>
-            <div className="flex flex-col">
-              <span className="h5 leading-none text-ink font-bold tracking-tight">
-                Hana
-              </span>
-              <span className="b5 text-ink-muted leading-tight">Asisten Pribadi</span>
-            </div>
-          </Link>
-          {onToggleCollapse && (
-            <button
-              onClick={onToggleCollapse}
-              className="flex size-8 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-alt hover:text-ink transition-colors"
-              title="Kecilkan sidebar"
-            >
-              <MinimizeSquare3Icon className="size-4" aria-hidden />
-            </button>
-          )}
-        </div>
+    <div className="flex h-full flex-col rounded-2xl bg-surface border border-line/60 shadow-bento overflow-hidden">
+      {/* Header */}
+      <div className="flex items-center justify-between px-3 pt-3 pb-2.5">
+        <Link href="/chat" onClick={onNavigate} className="flex items-center gap-2.5">
+          <span
+            aria-hidden
+            className="flex size-8 items-center justify-center rounded-xl bg-primary-10 text-lg transition-transform hover:scale-105 active:scale-95"
+          >
+            🌸
+          </span>
+          <div>
+            <p className="h5 font-bold text-ink leading-none tracking-tight">Hana</p>
+            <p className="b5 text-ink-muted mt-0.5">Asisten Pribadi</p>
+          </div>
+        </Link>
+        {onToggleCollapse && (
+          <button
+            onClick={onToggleCollapse}
+            className="flex size-7 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-alt hover:text-ink transition-colors"
+            title="Kecilkan sidebar"
+          >
+            <MinimizeSquare3Icon className="size-[15px]" aria-hidden />
+          </button>
+        )}
+      </div>
 
+      {/* New chat button */}
+      <div className="px-3 pb-2.5">
         <Button
-          className="mt-3 w-full shadow-sm"
+          className="w-full active:scale-[0.98] transition-all"
+          size="sm"
           onClick={() => {
             router.push("/chat");
             onNavigate?.();
@@ -234,12 +217,12 @@ function SidebarBody({
         </Button>
       </div>
 
-      {/* ── Riwayat ── */}
-      <div className="flex min-h-0 flex-1 flex-col">
-        <div className="relative mb-2">
+      {/* Search */}
+      <div className="px-3 pb-2">
+        <div className="relative">
           <MagnifierIcon
             aria-hidden
-            className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-ink-muted"
+            className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-ink-muted"
           />
           <Input
             type="search"
@@ -247,17 +230,34 @@ function SidebarBody({
             aria-label="Cari obrolan"
             value={cari}
             onChange={(e) => setCari(e.target.value)}
-            className="h-9 pl-8.5 text-[13px]"
+            className="h-8 pl-8 b4 text-ink"
           />
         </div>
+      </div>
 
-        <p className="b5 mb-1.5 px-1 font-semibold tracking-wider text-ink-muted/70 uppercase">
+      {/* Conversation list — scrollable flex-1 */}
+      <div className="flex min-h-0 flex-1 flex-col px-3 pb-2 gap-1">
+        <p className="b5 px-0.5 font-semibold uppercase tracking-wider text-ink-muted/50">
           Obrolan
         </p>
-
-        <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto bento-scroll pr-0.5">
-          {tampilObrolan.length === 0 ? (
-            <p className="b4 rounded-xl bg-surface-alt/60 px-3 py-4 text-center text-ink-muted">
+        <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto bento-scroll">
+          {loadingObrolan ? (
+            <div className="flex flex-col gap-1.5 px-0.5 py-1 animate-smooth-in" aria-label="Memuat daftar obrolan…">
+              {[80, 60, 75, 50, 65].map((w, idx) => (
+                <div
+                  key={idx}
+                  className="flex items-center gap-2 h-9 px-2.5 rounded-lg bg-surface-alt/60 animate-pulse"
+                >
+                  <div className="size-2 rounded-full bg-line shrink-0" />
+                  <div className="flex-1 space-y-1">
+                    <div className="h-3 rounded bg-line" style={{ width: `${w}%` }} />
+                    <div className="h-2 w-12 rounded bg-line/70" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : tampilObrolan.length === 0 ? (
+            <p className="b4 rounded-lg bg-surface-alt px-3 py-3 text-center text-ink-muted animate-smooth-in">
               {cari ? "Tidak ketemu." : "Belum ada obrolan."}
             </p>
           ) : (
@@ -267,38 +267,38 @@ function SidebarBody({
                 <div
                   key={c.id}
                   className={cn(
-                    "group relative flex items-center rounded-xl transition-all duration-200",
-                    aktif
-                      ? "bg-primary-10 shadow-xs"
-                      : "hover:bg-surface-alt"
+                    "group relative flex items-center rounded-lg transition-all duration-150",
+                    aktif ? "bg-primary-10 text-primary-700" : "hover:bg-surface-alt"
                   )}
                 >
+                  {aktif && (
+                    <span className="absolute left-0 top-2 bottom-2 w-0.5 rounded-r bg-primary-500" />
+                  )}
                   <Link
                     href={`/chat/${c.id}`}
                     onClick={onNavigate}
                     aria-current={aktif ? "page" : undefined}
-                    className="min-w-0 flex-1 px-3 py-2"
+                    className="min-w-0 flex-1 px-2.5 py-1.5"
                   >
-                    <p className="b3 truncate font-medium text-ink">{c.title}</p>
-                    <p className="b5 mt-0.5 text-ink-muted">
+                    <p className={cn("b3 truncate leading-snug", aktif ? "font-semibold text-primary-700" : "font-medium text-ink")}>{c.title}</p>
+                    <p className="b5 text-ink-muted">
                       {new Date(c.updated_at).toLocaleDateString("id-ID", {
                         day: "numeric",
                         month: "short",
                       })}
                     </p>
                   </Link>
-                  {/* Delete button - appears on hover */}
                   {hapusConfirm === c.id ? (
-                    <div className="flex items-center gap-1 pr-2">
+                    <div className="flex items-center gap-1 pr-1.5 animate-smooth-in">
                       <button
                         onClick={() => hapusObrolan(c.id)}
-                        className="rounded-lg bg-danger px-2 py-1 b5 text-white font-medium transition-colors hover:bg-danger/80"
+                        className="rounded-md bg-danger px-2 py-0.5 b5 text-white font-medium transition-colors hover:bg-danger/80"
                       >
                         Hapus
                       </button>
                       <button
                         onClick={() => setHapusConfirm(null)}
-                        className="rounded-lg px-2 py-1 b5 text-ink-muted transition-colors hover:bg-surface-alt"
+                        className="rounded-md px-2 py-0.5 b5 text-ink-muted transition-colors hover:bg-surface-alt"
                       >
                         Batal
                       </button>
@@ -306,10 +306,10 @@ function SidebarBody({
                   ) : (
                     <button
                       onClick={() => setHapusConfirm(c.id)}
-                      className="mr-1.5 flex size-7 shrink-0 items-center justify-center rounded-lg text-ink-muted opacity-0 transition-all group-hover:opacity-100 hover:bg-danger-soft hover:text-danger"
+                      className="mr-1 flex size-6 shrink-0 items-center justify-center rounded-md text-ink-muted opacity-0 transition-all group-hover:opacity-100 hover:bg-danger-soft hover:text-danger"
                       title="Hapus obrolan"
                     >
-                      <TrashBinTrashIcon className="size-3.5" aria-hidden />
+                      <TrashBinTrashIcon className="size-3" aria-hidden />
                     </button>
                   )}
                 </div>
@@ -319,22 +319,21 @@ function SidebarBody({
         </div>
       </div>
 
-      {/* ── Navigasi ── */}
-      <div>
-        <p className="b5 mb-1.5 px-1 font-semibold tracking-wider text-ink-muted/70 uppercase">
+      {/* Nav section — pinned at bottom, no scroll */}
+      <div className="border-t border-line/50 px-3 pt-2 pb-2.5 flex-none">
+        <p className="b5 mb-1 px-0.5 font-semibold uppercase tracking-wider text-ink-muted/50">
           Menu
         </p>
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-0.5">
           {NAV.map((n) => navItem(n.href, n.label, n.icon))}
           {MORE_NAV.map((n) => navItem(n.href, n.label, n.icon))}
         </div>
-
-        <div className="mt-2 border-t border-line/60 pt-2">
+        <div className="mt-1.5 border-t border-line/40 pt-1.5">
           <button
             onClick={logout}
-            className="flex h-10 w-full items-center gap-3 rounded-xl px-3 b3 text-ink-muted transition-colors hover:bg-danger-soft hover:text-danger"
+            className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 b3 text-ink-muted transition-colors hover:bg-danger-soft hover:text-danger"
           >
-            <Logout2Icon className="size-[18px] shrink-0" aria-hidden />
+            <Logout2Icon className="size-[17px] shrink-0" aria-hidden />
             <span>Keluar</span>
           </button>
         </div>
@@ -343,7 +342,7 @@ function SidebarBody({
   );
 }
 
-/* ─────────────── Right Panel: Dashboard Widgets ─────────────── */
+/* ─────────────── Right Panel Widgets ─────────────── */
 function ScheduleWidget() {
   const { data } = useQuery({
     queryKey: ["schedules"],
@@ -355,15 +354,17 @@ function ScheduleWidget() {
     staleTime: 60_000,
   });
 
-  const hariIniIdx = new Date().getDay(); // 0=Sun, 1=Mon, ...
-  const dayOfWeek = hariIniIdx === 0 ? 7 : hariIniIdx; // 1=Mon, 7=Sun
+  const hariIniIdx = new Date().getDay();
+  const dayOfWeek = hariIniIdx === 0 ? 7 : hariIniIdx;
   const hariIniStr = new Date().toISOString().slice(0, 10);
 
-  const jadwalHariIni = (data ?? []).filter(
-    (s) =>
-      (s.type === "kuliah" && s.day_of_week === dayOfWeek) ||
-      (s.type === "ujian" && s.event_date === hariIniStr)
-  ).sort((a, b) => (a.start_time ?? "").localeCompare(b.start_time ?? ""));
+  const jadwalHariIni = (data ?? [])
+    .filter(
+      (s) =>
+        (s.type === "kuliah" && s.day_of_week === dayOfWeek) ||
+        (s.type === "ujian" && s.event_date === hariIniStr)
+    )
+    .sort((a, b) => (a.start_time ?? "").localeCompare(b.start_time ?? ""));
 
   const ujianTerdekat = (data ?? [])
     .filter((s) => s.type === "ujian" && (s.event_date ?? "") >= hariIniStr)
@@ -371,57 +372,57 @@ function ScheduleWidget() {
     .slice(0, 2);
 
   return (
-    <section aria-label="Jadwal hari ini" className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-2">
-          <span className="flex size-8 items-center justify-center rounded-lg bg-primary-10 text-primary-600">
-            <CalendarDateIcon className="size-4" aria-hidden />
-          </span>
-          <p className="h5 text-ink">Hari ini</p>
-        </div>
-        <Link href="/schedule" className="b5 text-primary-500 hover:text-primary-600 transition-colors font-medium">
+    <div className="flex min-h-0 flex-1 flex-col">
+      {/* Section header */}
+      <div className="mb-2 flex items-center justify-between">
+        <p className="b4 font-semibold text-ink-muted uppercase tracking-wider">Jadwal hari ini</p>
+        <Link
+          href="/schedule"
+          className="b5 text-primary-500 hover:text-primary-600 transition-colors font-semibold"
+        >
           Lihat semua →
         </Link>
       </div>
+
       {jadwalHariIni.length === 0 ? (
-        <p className="b4 text-ink-muted rounded-xl bg-surface-alt py-3 text-center">
-          Tidak ada jadwal hari ini 🎉
+        <p className="b4 rounded-lg bg-surface-alt px-3 py-2.5 text-center text-ink-muted">
+          Kosong hari ini 🎉
         </p>
       ) : (
-        <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto bento-scroll pr-0.5">
-          {jadwalHariIni.slice(0, 4).map((s) => (
+        <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto bento-scroll">
+          {jadwalHariIni.slice(0, 6).map((s) => (
             <div
               key={s.id}
               className={cn(
-                "flex items-center gap-2.5 rounded-xl px-3 py-2 border transition-colors",
-                s.type === "ujian"
-                  ? "border-warning/30 bg-warning-soft/40"
-                  : "border-line/60 bg-surface-alt/40"
+                "flex items-start gap-2 rounded-lg px-2.5 py-1.5",
+                s.type === "ujian" ? "bg-warning-soft/60" : "bg-surface-alt/70"
               )}
             >
-              <ClockCircleIcon className="size-3.5 shrink-0 text-primary-500" aria-hidden />
-              <span className="b4 font-semibold text-primary-600 shrink-0 w-[4.5rem]">
+              <span className="b4 font-bold tabular-nums text-primary-600 shrink-0 w-[3.2rem] leading-snug">
                 {s.start_time?.slice(0, 5) ?? "—"}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="b4 truncate font-medium text-ink">{s.title}</p>
-                {s.room && <p className="b5 truncate text-ink-muted">{s.room}</p>}
+                <p className="b3 truncate font-medium text-ink leading-snug">{s.title}</p>
+                {s.room && (
+                  <p className="b5 truncate text-ink-muted">{s.room}</p>
+                )}
               </div>
               {s.type === "ujian" && (
-                <span className="b5 rounded-md bg-warning/10 px-1.5 py-0.5 text-warning font-semibold">
-                  UJIAN
+                <span className="b5 shrink-0 rounded px-1.5 py-0.5 bg-warning/15 text-warning font-semibold">
+                  Ujian
                 </span>
               )}
             </div>
           ))}
         </div>
       )}
+
       {ujianTerdekat.length > 0 && (
-        <div className="mt-3 border-t border-line/60 pt-2">
-          <p className="b5 font-semibold text-ink-muted mb-1.5">Ujian terdekat</p>
+        <div className="mt-2 border-t border-line/40 pt-2 flex-none">
+          <p className="b5 font-semibold text-ink-muted mb-1">Ujian terdekat</p>
           {ujianTerdekat.map((s) => (
-            <div key={s.id} className="flex items-center gap-2 py-1">
-              <span className="b5 font-semibold text-warning shrink-0">
+            <div key={s.id} className="flex items-center gap-2 py-0.5">
+              <span className="b5 font-semibold text-warning shrink-0 w-12 tabular-nums">
                 {s.event_date
                   ? new Date(`${s.event_date}T00:00:00`).toLocaleDateString("id-ID", {
                       day: "numeric",
@@ -434,7 +435,7 @@ function ScheduleWidget() {
           ))}
         </div>
       )}
-    </section>
+    </div>
   );
 }
 
@@ -475,33 +476,39 @@ function SpendingWidget() {
     .reduce((s, t) => s + t.amount, 0);
 
   return (
-    <section aria-label="Pengeluaran" className="flex-none">
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-2">
-          <span className="flex size-8 items-center justify-center rounded-lg bg-secondary-10 text-secondary-600">
-            <Wallet2Icon className="size-4" aria-hidden />
-          </span>
-          <p className="h5 text-ink">Pengeluaran</p>
-        </div>
-        <Link href="/spending" className="b5 text-primary-500 hover:text-primary-600 transition-colors font-medium">
+    <div className="flex-none">
+      {/* Section header */}
+      <div className="mb-2 flex items-center justify-between">
+        <p className="b4 font-semibold text-ink-muted uppercase tracking-wider">Pengeluaran</p>
+        <Link
+          href="/spending"
+          className="b5 text-primary-500 hover:text-primary-600 transition-colors font-semibold"
+        >
           Detail →
         </Link>
       </div>
+
       <div className="grid grid-cols-2 gap-2">
-        <div className="min-w-0 rounded-xl bg-surface-alt px-3 py-3 text-center">
-          <p className="h4 tabular-nums break-words text-ink font-bold" title={formatRpPenuh(pengeluaranHariIni)}>
+        <div className="min-w-0 rounded-xl bg-surface-alt px-3 py-2.5">
+          <p
+            className="h5 font-bold tabular-nums text-ink truncate leading-none"
+            title={formatRpPenuh(pengeluaranHariIni)}
+          >
             {formatRp(pengeluaranHariIni)}
           </p>
-          <p className="b5 text-ink-muted mt-0.5">Hari ini</p>
+          <p className="b5 text-ink-muted mt-1">Hari ini</p>
         </div>
-        <div className="min-w-0 rounded-xl bg-surface-alt px-3 py-3 text-center">
-          <p className="h4 tabular-nums break-words text-ink font-bold" title={formatRpPenuh(pengeluaranBulan)}>
+        <div className="min-w-0 rounded-xl bg-surface-alt px-3 py-2.5">
+          <p
+            className="h5 font-bold tabular-nums text-ink truncate leading-none"
+            title={formatRpPenuh(pengeluaranBulan)}
+          >
             {formatRp(pengeluaranBulan)}
           </p>
-          <p className="b5 text-ink-muted mt-0.5">30 hari</p>
+          <p className="b5 text-ink-muted mt-1">30 hari</p>
         </div>
       </div>
-    </section>
+    </div>
   );
 }
 
@@ -511,7 +518,7 @@ function BottomNav() {
   return (
     <nav
       aria-label="Navigasi utama"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 backdrop-blur-md px-2 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/96 backdrop-blur-md px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] lg:hidden"
     >
       <div className="flex">
         {NAV.map(({ href, label, icon: Icon }) => {
@@ -522,14 +529,14 @@ function BottomNav() {
               href={href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "relative flex flex-1 flex-col items-center gap-0.5 rounded-lg py-2 b5 transition-colors",
+                "relative flex flex-1 flex-col items-center gap-0.5 rounded-lg py-1.5 b5 transition-colors",
                 active ? "font-semibold text-primary-600" : "text-ink-muted hover:text-ink"
               )}
             >
               <Icon className="size-5 shrink-0" aria-hidden />
               <span>{label}</span>
               {active && (
-                <span aria-hidden className="absolute top-0 size-1 rounded-full bg-primary-500" />
+                <span aria-hidden className="absolute top-1 size-1 rounded-full bg-primary-500" />
               )}
             </Link>
           );
@@ -539,38 +546,61 @@ function BottomNav() {
   );
 }
 
-/* ─────────────── Content Area (needs pathname) ─────────────── */
+/* ─────────────── Content Area ─────────────── */
 function ContentArea({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isChatPage = pathname === "/chat" || pathname.startsWith("/chat/");
 
   return (
-    <div className="flex min-h-0 flex-1">
+    <div className="flex min-h-0 flex-1 overflow-hidden">
       {/* Main */}
-      <main className="flex min-h-0 flex-1 flex-col px-4 pt-4 pb-24 lg:px-4 lg:pt-3 lg:pb-3">
+      <main
+        className={cn(
+          "flex min-h-0 flex-1 flex-col",
+          isChatPage ? "overflow-hidden" : "overflow-y-auto"
+        )}
+      >
         <div
           className={cn(
             "mx-auto w-full",
             isChatPage
-              ? "lg:h-full lg:min-h-0 lg:overflow-hidden"
-              : "max-w-5xl lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pb-4"
+              ? "flex h-full min-h-0 flex-col px-4 pt-3 pb-3"
+              : "max-w-5xl px-4 pt-4 pb-24 lg:px-5 lg:pt-5 lg:pb-8"
           )}
         >
           {children}
         </div>
       </main>
 
-      {/* ─── Right Panel (desktop only, chat pages): satu panel konteks ─── */}
+      {/* ─── Right Panel (desktop only, chat pages) ─── */}
       {isChatPage && (
-        <aside className="hidden min-h-0 w-72 shrink-0 flex-col pr-2 pt-3 pb-3 xl:flex">
-          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto rounded-2xl bg-surface p-4 shadow-bento">
-            <Suspense fallback={null}>
-              <ScheduleWidget />
-            </Suspense>
-            <div className="border-t border-line/60" aria-hidden />
-            <Suspense fallback={null}>
-              <SpendingWidget />
-            </Suspense>
+        <aside
+          aria-label="Panel konteks"
+          className="hidden w-[260px] shrink-0 flex-col py-2 pr-2 xl:flex"
+        >
+          {/*
+            Outer: full height, white rounded panel with border.
+            Inner structure:
+            - Schedule section: flex-1 so it grows to fill remaining space
+            - Spending section: flex-none, pinned at bottom of panel
+          */}
+          <div className="flex h-full min-h-0 flex-col rounded-2xl bg-surface border border-line/60 shadow-bento overflow-hidden">
+            {/* Schedule — grows to fill */}
+            <div className="flex min-h-0 flex-1 flex-col p-3 pb-2">
+              <Suspense fallback={null}>
+                <ScheduleWidget />
+              </Suspense>
+            </div>
+
+            {/* Divider */}
+            <div className="mx-3 h-px bg-line/50 flex-none" />
+
+            {/* Spending — fixed height at bottom */}
+            <div className="flex-none p-3 pt-2.5">
+              <Suspense fallback={null}>
+                <SpendingWidget />
+              </Suspense>
+            </div>
           </div>
         </aside>
       )}
@@ -587,12 +617,12 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <SolarProvider strokeWidth={1.5}>
-        <div className="min-h-dvh bg-canvas lg:flex lg:h-dvh lg:overflow-hidden">
+        <div className="flex h-dvh overflow-hidden bg-canvas">
           {/* ─── Sidebar desktop ─── */}
           <aside
             className={cn(
-              "sticky top-0 hidden h-dvh shrink-0 p-2 lg:block transition-all duration-300",
-              collapsed ? "w-[72px]" : "w-72"
+              "hidden h-full shrink-0 p-2 lg:flex lg:flex-col transition-[width] duration-300",
+              collapsed ? "w-[56px]" : "w-[252px]"
             )}
             style={{ transitionTimingFunction: "var(--ease-smooth)" }}
           >
@@ -613,19 +643,19 @@ export default function Shell({ children }: { children: React.ReactNode }) {
               aria-label="Menu navigasi"
             >
               <div
-                className="absolute inset-0 bg-ink/30 backdrop-blur-sm transition-opacity"
+                className="absolute inset-0 bg-ink/20 backdrop-blur-sm"
                 onClick={() => setDrawer(false)}
               />
               <aside
-                className="absolute top-0 left-0 h-full w-72 bg-canvas p-2 shadow-lift duration-300"
-                style={{ animation: "slideInLeft 0.3s var(--ease-smooth) both" }}
+                className="absolute top-0 left-0 h-full w-[252px] bg-canvas p-2 shadow-lift"
+                style={{ animation: "slideInLeft 0.25s var(--ease-smooth) both" }}
               >
                 <Button
                   variant="ghost"
                   size="icon"
                   onClick={() => setDrawer(false)}
                   aria-label="Tutup menu"
-                  className="absolute top-3 right-3 rounded-xl z-10"
+                  className="absolute top-3 right-3 z-10 size-8 rounded-xl"
                 >
                   <CloseIcon className="size-4 shrink-0" aria-hidden />
                 </Button>
@@ -637,21 +667,19 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           )}
 
           {/* ─── Main content area ─── */}
-          <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
             {/* Topbar mobile */}
-            <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-surface/95 backdrop-blur-md px-4 lg:hidden">
+            <header className="sticky top-0 z-30 flex h-12 shrink-0 items-center gap-2 border-b border-line bg-surface/95 backdrop-blur-md px-3 lg:hidden">
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={() => setDrawer(true)}
                 aria-label="Buka menu"
-                className="rounded-xl"
+                className="size-8 rounded-xl"
               >
-                <HamburgerMenuIcon className="size-5 shrink-0" aria-hidden />
+                <HamburgerMenuIcon className="size-[18px] shrink-0" aria-hidden />
               </Button>
-              <span aria-hidden className="text-xl">
-                🌸
-              </span>
+              <span aria-hidden className="text-lg leading-none">🌸</span>
               <span className="h5 font-bold text-ink">Hana</span>
             </header>
 
@@ -669,4 +697,3 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     </QueryClientProvider>
   );
 }
-
