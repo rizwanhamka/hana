@@ -3,7 +3,7 @@
 import { Suspense, use, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Archive } from "lucide-react";
+import { ArchiveDownIcon, CalendarDateIcon, NotesIcon, Wallet2Icon } from "@solar-icons/react/linear";
 import type { Conversation, Message } from "@/lib/types";
 import { ChatBubble } from "@/components/chat/chat-bubble";
 import { Composer } from "@/components/chat/composer";
@@ -11,6 +11,13 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
 type Detail = { conversation: Conversation; messages: Message[] };
+
+// Contoh pembuka — satu per kemampuan utama Hana (jadwal, memory, pengeluaran).
+const SUGESTI = [
+  { ikon: CalendarDateIcon, teks: "Besok kuliah apa aja?" },
+  { ikon: NotesIcon, teks: "Apa yang kamu ingat tentangku?" },
+  { ikon: Wallet2Icon, teks: "Bulan ini jajan berapa?" },
+];
 
 async function muatDetail(id: string): Promise<Detail> {
   const r = await fetch(`/api/conversations/${id}`);
@@ -56,10 +63,19 @@ export default function ChatPage({
   );
 }
 
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function isUuid(id?: string | null): boolean {
+  return Boolean(id && UUID_REGEX.test(id.trim()));
+}
+
 // key me-reset state tiap pindah percakapan.
 function ChatView({ params }: { params: Promise<{ id?: string[] }> }) {
   const { id } = use(params);
-  return <ChatThread key={id?.[0] ?? "baru"} convId={id?.[0]} />;
+  const rawId = id?.[0];
+  const convId = isUuid(rawId) ? rawId : undefined;
+  return <ChatThread key={convId ?? "baru"} convId={convId} />;
 }
 
 function ChatThread({ convId }: { convId: string | undefined }) {
@@ -76,7 +92,7 @@ function ChatThread({ convId }: { convId: string | undefined }) {
   const { data, isError: gagalMuat } = useQuery({
     queryKey: ["conversation", convId],
     queryFn: () => muatDetail(convId!),
-    enabled: !!convId,
+    enabled: !!convId && isUuid(convId),
     retry: false,
   });
 
@@ -85,13 +101,13 @@ function ChatThread({ convId }: { convId: string | undefined }) {
     ...overlay,
     ...(potongan
       ? [
-          {
-            id: "stream",
-            role: "model",
-            content: potongan,
-            created_at: new Date().toISOString(),
-          } as Message,
-        ]
+        {
+          id: "stream",
+          role: "model",
+          content: potongan,
+          created_at: new Date().toISOString(),
+        } as Message,
+      ]
       : []),
   ];
 
@@ -116,10 +132,14 @@ function ChatThread({ convId }: { convId: string | undefined }) {
     const abort = new AbortController();
     abortRef.current = abort;
     try {
+      const aktifConvId = convId && isUuid(convId) ? convId : undefined;
       const r = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ conversationId: convId, message: teks }),
+        body: JSON.stringify({
+          conversationId: aktifConvId,
+          message: teks,
+        }),
         signal: abort.signal,
       });
       if (!r.ok || !r.body) {
@@ -129,13 +149,13 @@ function ChatThread({ convId }: { convId: string | undefined }) {
       const reader = r.body.getReader();
       const decoder = new TextDecoder();
       let semua = "";
-      for (;;) {
+      for (; ;) {
         const { done, value } = await reader.read();
         if (done) break;
         semua += decoder.decode(value, { stream: true });
         setPotongan(semua);
       }
-      const selesaiId = idBaru ?? convId;
+      const selesaiId = (idBaru && isUuid(idBaru) ? idBaru : undefined) ?? convId;
       setOverlay([]);
       setPotongan("");
       await queryClient.invalidateQueries({ queryKey: ["conversations"] });
@@ -144,7 +164,7 @@ function ChatThread({ convId }: { convId: string | undefined }) {
           queryKey: ["conversation", selesaiId],
         });
       }
-      if (!convId && idBaru) {
+      if (!convId && idBaru && isUuid(idBaru)) {
         router.replace(`/chat/${idBaru}`);
       }
     } catch (e) {
@@ -181,14 +201,14 @@ function ChatThread({ convId }: { convId: string | undefined }) {
   }
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-7rem)] w-full max-w-3xl flex-col lg:h-[calc(100dvh-3rem)]">
+    <div className="mx-auto flex h-full w-full max-w-3xl flex-col">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <p className="h4 truncate text-ink">
+        <p className="h4 min-w-0 flex-1 truncate text-ink">
           {convId ? (data?.conversation.title ?? "Memuat…") : "Obrolan baru"}
         </p>
         {convId && (
-          <Button variant="ghost" size="sm" onClick={arsipkan} aria-label="Arsipkan obrolan">
-            <Archive className="size-4" aria-hidden /> Arsipkan
+          <Button variant="ghost" size="sm" onClick={arsipkan} aria-label="Arsipkan obrolan" className="shrink-0">
+            <ArchiveDownIcon className="size-4 shrink-0" aria-hidden /> Arsipkan
           </Button>
         )}
       </div>
@@ -211,6 +231,19 @@ function ChatThread({ convId }: { convId: string | undefined }) {
             <p className="b3 mt-1 text-ink-muted">
               Tanya jadwal, titip ingatan, atau sekadar cerita.
             </p>
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              {SUGESTI.map(({ ikon: Ikon, teks }) => (
+                <Button
+                  key={teks}
+                  variant="outline"
+                  size="sm"
+                  onClick={() => kirim(teks)}
+                >
+                  <Ikon className="size-4 shrink-0" aria-hidden />
+                  {teks}
+                </Button>
+              ))}
+            </div>
           </div>
         )}
         {tampil.map((m) => (

@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { SectionTitle } from "@/components/ui/section-title";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const rupiah = new Intl.NumberFormat("id-ID", {
@@ -41,15 +42,6 @@ function Stat({ label, nilai }: { label: string; nilai: number }) {
       </p>
       <p className="b4 mt-1 text-ink-muted">{label}</p>
     </Card>
-  );
-}
-
-function JudulSeksi({ judul, meta }: { judul: string; meta?: string }) {
-  return (
-    <div className="mb-2 flex items-baseline gap-2">
-      <p className="h4 text-ink">{judul}</p>
-      {meta && <span className="b4 text-ink-muted">{meta}</span>}
-    </div>
   );
 }
 
@@ -155,7 +147,7 @@ function IsiBerwaktu({ semua }: { semua: (Transaction & { amount: number })[] })
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <section aria-label="Per kategori (30 hari)">
-          <JudulSeksi judul="Per kategori" meta="30 hari" />
+          <SectionTitle judul="Per kategori" meta="30 hari" />
           <Card className="p-4">
             {kategori.length === 0 ? (
               <p className="b3 text-ink-muted">Belum ada data 30 hari terakhir.</p>
@@ -179,7 +171,7 @@ function IsiBerwaktu({ semua }: { semua: (Transaction & { amount: number })[] })
         </section>
 
         <section aria-label="Transaksi terbaru">
-          <JudulSeksi judul="Terbaru" meta={`${Math.min(semua.length, 30)} transaksi`} />
+          <SectionTitle judul="Terbaru" meta={`${Math.min(semua.length, 30)} transaksi`} />
           <div className="flex flex-col gap-3">
             {semua.slice(0, 30).map((t) => (
               <Card key={t.id} className="flex items-center gap-3 p-4">

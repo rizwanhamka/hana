@@ -6,6 +6,7 @@ import type { Schedule } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { SectionTitle } from "@/components/ui/section-title";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const HARI = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
@@ -19,15 +20,6 @@ async function muatJadwal(): Promise<Schedule[]> {
 function jam(mulai: string | null, selesai: string | null) {
   if (!mulai) return "—";
   return selesai ? `${mulai.slice(0, 5)}–${selesai.slice(0, 5)}` : mulai.slice(0, 5);
-}
-
-function JudulSeksi({ judul, meta }: { judul: string; meta?: string }) {
-  return (
-    <div className="mb-2 flex items-baseline gap-2">
-      <p className="h4 text-ink">{judul}</p>
-      {meta && <span className="b4 text-ink-muted">{meta}</span>}
-    </div>
-  );
 }
 
 function KartuJadwal({ s, tampilTanggal }: { s: Schedule; tampilTanggal?: boolean }) {
@@ -127,7 +119,7 @@ function JadwalIsi() {
   return (
     <>
       <section aria-label="Jadwal kuliah mingguan">
-        <JudulSeksi
+        <SectionTitle
           judul="Kuliah mingguan"
           meta={kuliah.length > 0 ? `${kuliah.length} sesi` : undefined}
         />
@@ -153,7 +145,7 @@ function JadwalIsi() {
 
       <div className={lainnya.length > 0 ? "grid items-start gap-4 lg:grid-cols-2" : "flex flex-col"}>
       <section aria-label="Ujian terdekat">
-        <JudulSeksi
+        <SectionTitle
           judul="Ujian terdekat"
           meta={ujian.length > 0 ? `${ujian.length} ujian` : undefined}
         />
@@ -174,7 +166,7 @@ function JadwalIsi() {
 
       {lainnya.length > 0 && (
         <section aria-label="Agenda lain">
-          <JudulSeksi judul="Lainnya" meta={`${lainnya.length} agenda`} />
+          <SectionTitle judul="Lainnya" meta={`${lainnya.length} agenda`} />
           <Card className="p-4">
             <div className="flex flex-col gap-2">
               {lainnya.map((s) => (

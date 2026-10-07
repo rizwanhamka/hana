@@ -302,7 +302,7 @@ export default function FilesPage() {
                   })}
                 </p>
               </div>
-              <Badge variant={st.variant}>{st.label}</Badge>
+              <Badge variant={st.variant} className="hidden shrink-0 sm:inline-flex">{st.label}</Badge>
               {d.status === "extracted" ? (
                 <Button size="sm" variant="outline" onClick={() => ekstrak(d)} loading={sibuk}>
                   <ScannerIcon className="size-4 shrink-0" aria-hidden /> Ekstrak ulang
@@ -317,7 +317,7 @@ export default function FilesPage() {
                 size="icon"
                 onClick={() => setHapusId(d.id)}
                 aria-label={`Hapus ${d.name}`}
-                className="size-8 rounded-lg text-ink-muted hover:text-danger-600"
+                className="size-8 rounded-lg text-ink-muted hover:text-danger"
               >
                 <TrashBinTrashIcon className="size-4 shrink-0" aria-hidden />
               </Button>
@@ -331,7 +331,7 @@ export default function FilesPage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="h4 text-ink">Periksa hasil bacaan</p>
-              <p className="b3 mt-0.5 text-ink-muted">
+              <p className="b3 mt-1 text-ink-muted">
                 {preview.docName} — {preview.rows.length} jadwal terdeteksi. Koreksi dulu sebelum
                 disimpan agar Hana menjawab dengan akurat.
               </p>

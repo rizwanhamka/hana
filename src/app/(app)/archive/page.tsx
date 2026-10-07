@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { RotateCcw, Trash2 } from "lucide-react";
+import { MagnifierIcon, RestartIcon, TrashBinTrashIcon } from "@solar-icons/react/linear";
 import type { Conversation } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -62,13 +62,20 @@ export default function ArchivePage() {
         </p>
       </div>
 
-      <Input
-        type="search"
-        placeholder="Cari arsip…"
-        aria-label="Cari arsip"
-        value={cari}
-        onChange={(e) => setCari(e.target.value)}
-      />
+      <div className="relative">
+        <MagnifierIcon
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-ink-muted"
+        />
+        <Input
+          type="search"
+          placeholder="Cari arsip…"
+          aria-label="Cari arsip"
+          value={cari}
+          onChange={(e) => setCari(e.target.value)}
+          className="pl-9.5"
+        />
+      </div>
 
       {isPending ? (
         <div className="flex flex-col gap-2">
@@ -107,17 +114,18 @@ export default function ArchivePage() {
                   : "—"}
               </p>
             </div>
-            <Badge variant="neutral">Arsip</Badge>
+            <Badge variant="neutral" className="hidden shrink-0 sm:inline-flex">Arsip</Badge>
             <Button variant="soft" size="sm" onClick={() => pulihkan(c.id)}>
-              <RotateCcw className="size-4" aria-hidden /> Pulihkan
+              <RestartIcon className="size-4 shrink-0" aria-hidden /> Pulihkan
             </Button>
             <Button
               variant="ghost"
               size="icon"
               onClick={() => setHapusId(c.id)}
               aria-label={`Hapus ${c.title}`}
+              className="size-8 rounded-lg text-ink-muted hover:text-danger"
             >
-              <Trash2 className="size-4" aria-hidden />
+              <TrashBinTrashIcon className="size-4 shrink-0" aria-hidden />
             </Button>
           </Card>
         ))

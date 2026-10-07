@@ -418,7 +418,7 @@ function ScheduleWidget() {
       )}
       {ujianTerdekat.length > 0 && (
         <div className="mt-3 border-t border-line/60 pt-2">
-          <p className="b5 font-semibold text-ink-muted mb-1">Ujian terdekat</p>
+          <p className="b5 font-semibold text-ink-muted mb-1.5">Ujian terdekat</p>
           {ujianTerdekat.map((s) => (
             <div key={s.id} className="flex items-center gap-2 py-1">
               <span className="b5 font-semibold text-warning shrink-0">

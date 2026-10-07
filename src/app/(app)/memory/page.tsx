@@ -198,8 +198,8 @@ export default function MemoryPage() {
       </div>
 
       <Card>
-        <p className="h5 mb-3 text-ink">Titip ingatan baru</p>
-        <div className="flex flex-col gap-3">
+        <p className="h4 text-ink">Titip ingatan baru</p>
+        <div className="mt-3 flex flex-col gap-3">
           <Textarea
             placeholder="cth. Dosen PBO suka kuis dadakan…"
             aria-label="Isi memory baru"
@@ -273,7 +273,7 @@ export default function MemoryPage() {
               <Button variant="ghost" size="icon" onClick={() => mulaiEdit(m)} aria-label="Ubah memory" className="size-8 rounded-lg text-ink-muted hover:text-ink">
                 <Pen2Icon className="size-4 shrink-0" aria-hidden />
               </Button>
-              <Button variant="ghost" size="icon" onClick={() => setHapusId(m.id)} aria-label="Hapus memory" className="size-8 rounded-lg text-ink-muted hover:text-danger-600">
+              <Button variant="ghost" size="icon" onClick={() => setHapusId(m.id)} aria-label="Hapus memory" className="size-8 rounded-lg text-ink-muted hover:text-danger">
                 <TrashBinTrashIcon className="size-4 shrink-0" aria-hidden />
               </Button>
             </div>
