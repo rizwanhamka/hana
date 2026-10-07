@@ -215,7 +215,6 @@ function ChatThread({ convId }: { convId: string | undefined }) {
           role: "model",
           content: semua,
           created_at: new Date().toISOString(),
-          conversation_id: selesaiId,
         };
 
         queryClient.setQueryData(["conversation", selesaiId], (lama: Detail | undefined) => {
@@ -227,6 +226,7 @@ function ChatThread({ convId }: { convId: string | undefined }) {
               created_at: pesanUser.created_at,
               updated_at: new Date().toISOString(),
               is_archived: false,
+              archived_at: null,
             },
             messages: [...listLama, pesanUser, pesanAi],
           };
