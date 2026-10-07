@@ -201,7 +201,7 @@ function ChatThread({ convId }: { convId: string | undefined }) {
   }
 
   return (
-    <div className="mx-auto flex h-full w-full max-w-3xl flex-col">
+    <div className="mx-auto flex h-full min-h-0 w-full max-w-3xl flex-col">
       <div className="mb-3 flex items-center justify-between gap-2">
         <p className="h4 min-w-0 flex-1 truncate text-ink">
           {convId ? (data?.conversation.title ?? "Memuat…") : "Obrolan baru"}

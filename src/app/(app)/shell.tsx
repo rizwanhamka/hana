@@ -192,11 +192,11 @@ function SidebarBody({
     );
   }
 
-  /* ── Full sidebar (bento style) ── */
+  /* ── Full sidebar: satu panel ── */
   return (
-    <div className="flex h-full flex-col gap-3 p-3">
-      {/* ── Bento: Header ── */}
-      <div className="rounded-2xl bg-surface p-3 shadow-bento">
+    <div className="flex h-full flex-col gap-4 rounded-2xl bg-surface p-4 shadow-bento">
+      {/* ── Header ── */}
+      <div>
         <div className="flex items-center justify-between">
           <Link href="/chat" onClick={onNavigate} className="flex items-center gap-2.5">
             <span
@@ -234,8 +234,8 @@ function SidebarBody({
         </Button>
       </div>
 
-      {/* ── Bento: Chat List ── */}
-      <div className="flex min-h-0 flex-1 flex-col rounded-2xl bg-surface p-3 shadow-bento">
+      {/* ── Riwayat ── */}
+      <div className="flex min-h-0 flex-1 flex-col">
         <div className="relative mb-2">
           <MagnifierIcon
             aria-hidden
@@ -319,8 +319,8 @@ function SidebarBody({
         </div>
       </div>
 
-      {/* ── Bento: Navigation ── */}
-      <div className="rounded-2xl bg-surface p-3 shadow-bento">
+      {/* ── Navigasi ── */}
+      <div>
         <p className="b5 mb-1.5 px-1 font-semibold tracking-wider text-ink-muted/70 uppercase">
           Menu
         </p>
@@ -371,7 +371,7 @@ function ScheduleWidget() {
     .slice(0, 2);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col rounded-2xl bg-surface p-4 shadow-bento">
+    <section aria-label="Jadwal hari ini" className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           <span className="flex size-8 items-center justify-center rounded-lg bg-primary-10 text-primary-600">
@@ -434,7 +434,7 @@ function ScheduleWidget() {
           ))}
         </div>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -475,7 +475,7 @@ function SpendingWidget() {
     .reduce((s, t) => s + t.amount, 0);
 
   return (
-    <div className="rounded-2xl bg-surface p-4 shadow-bento">
+    <section aria-label="Pengeluaran" className="flex-none">
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           <span className="flex size-8 items-center justify-center rounded-lg bg-secondary-10 text-secondary-600">
@@ -501,7 +501,7 @@ function SpendingWidget() {
           <p className="b5 text-ink-muted mt-0.5">30 hari</p>
         </div>
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -547,26 +547,31 @@ function ContentArea({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-0 flex-1">
       {/* Main */}
-      <main className="flex-1 px-4 pt-4 pb-24 lg:px-4 lg:pt-3 lg:pb-3">
+      <main className="flex min-h-0 flex-1 flex-col px-4 pt-4 pb-24 lg:px-4 lg:pt-3 lg:pb-3">
         <div
           className={cn(
-            "mx-auto h-full w-full rounded-2xl bg-surface p-4 shadow-bento lg:p-5",
-            isChatPage ? "max-w-full" : "max-w-5xl"
+            "mx-auto w-full",
+            isChatPage
+              ? "lg:h-full lg:min-h-0 lg:overflow-hidden"
+              : "max-w-5xl lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pb-4"
           )}
         >
           {children}
         </div>
       </main>
 
-      {/* ─── Right Panel (desktop only, chat pages) ─── */}
+      {/* ─── Right Panel (desktop only, chat pages): satu panel konteks ─── */}
       {isChatPage && (
-        <aside className="hidden min-h-0 xl:flex w-72 shrink-0 flex-col gap-3 pr-2 pt-3 pb-3">
-          <Suspense fallback={null}>
-            <ScheduleWidget />
-          </Suspense>
-          <Suspense fallback={null}>
-            <SpendingWidget />
-          </Suspense>
+        <aside className="hidden min-h-0 w-72 shrink-0 flex-col pr-2 pt-3 pb-3 xl:flex">
+          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto rounded-2xl bg-surface p-4 shadow-bento">
+            <Suspense fallback={null}>
+              <ScheduleWidget />
+            </Suspense>
+            <div className="border-t border-line/60" aria-hidden />
+            <Suspense fallback={null}>
+              <SpendingWidget />
+            </Suspense>
+          </div>
         </aside>
       )}
     </div>
@@ -582,7 +587,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <SolarProvider strokeWidth={1.5}>
-        <div className="min-h-dvh bg-canvas lg:flex">
+        <div className="min-h-dvh bg-canvas lg:flex lg:h-dvh lg:overflow-hidden">
           {/* ─── Sidebar desktop ─── */}
           <aside
             className={cn(
@@ -612,7 +617,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
                 onClick={() => setDrawer(false)}
               />
               <aside
-                className="absolute top-0 left-0 h-full w-72 bg-canvas shadow-lift duration-300"
+                className="absolute top-0 left-0 h-full w-72 bg-canvas p-2 shadow-lift duration-300"
                 style={{ animation: "slideInLeft 0.3s var(--ease-smooth) both" }}
               >
                 <Button
