@@ -4,6 +4,7 @@ import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import type { Transaction } from "@/lib/types";
+import { formatRp, formatRpPenuh } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -34,10 +35,21 @@ async function muatTransaksi(): Promise<Transaction[]> {
 
 function Stat({ label, nilai }: { label: string; nilai: number }) {
   return (
-    <Card className="p-4">
-      <p className="h3 text-ink">{rupiah.format(nilai)}</p>
+    <Card className="min-w-0 p-4">
+      <p className="h4 tabular-nums break-words text-ink" title={formatRpPenuh(nilai)}>
+        {formatRp(nilai)}
+      </p>
       <p className="b4 mt-1 text-ink-muted">{label}</p>
     </Card>
+  );
+}
+
+function JudulSeksi({ judul, meta }: { judul: string; meta?: string }) {
+  return (
+    <div className="mb-2 flex items-baseline gap-2">
+      <p className="h4 text-ink">{judul}</p>
+      {meta && <span className="b4 text-ink-muted">{meta}</span>}
+    </div>
   );
 }
 
@@ -49,8 +61,8 @@ export default function SpendingPage() {
 
   if (isPending) {
     return (
-      <div className="flex flex-col gap-3">
-        <div className="grid grid-cols-3 gap-3">
+      <div className="flex flex-col gap-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <Skeleton className="h-20 w-full" />
           <Skeleton className="h-20 w-full" />
           <Skeleton className="h-20 w-full" />
@@ -104,9 +116,9 @@ function IsiBerwaktu({ semua }: { semua: (Transaction & { amount: number })[] })
   const hariIni = tanggalWib(new Date(kini).toISOString());
   const batas7 = kini - 7 * 864e5;
   const batas30 = kini - 30 * 864e5;
-  const jumlah = (batas: number | null) =>
+  const jumlahSejak = (batas: number) =>
     semua
-      .filter((t) => (batas == null ? true : Date.parse(t.occurred_at) >= batas))
+      .filter((t) => Date.parse(t.occurred_at) >= batas)
       .reduce((s, t) => s + t.amount, 0);
 
   const perKategori = new Map<string, { total: number; count: number }>();
@@ -122,7 +134,7 @@ function IsiBerwaktu({ semua }: { semua: (Transaction & { amount: number })[] })
     .sort((a, b) => b.total - a.total);
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       <div>
         <p className="h2 text-ink">Pengeluaran</p>
         <p className="b3 mt-1 text-ink-muted">
@@ -131,53 +143,70 @@ function IsiBerwaktu({ semua }: { semua: (Transaction & { amount: number })[] })
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Stat label="Hari ini" nilai={semua.filter((t) => tanggalWib(t.occurred_at) === hariIni).reduce((s, t) => s + t.amount, 0)} />
-        <Stat label="7 hari terakhir" nilai={jumlah(batas7)} />
-        <Stat label="30 hari terakhir" nilai={jumlah(batas30)} />
+        <Stat
+          label="Hari ini"
+          nilai={semua
+            .filter((t) => tanggalWib(t.occurred_at) === hariIni)
+            .reduce((s, t) => s + t.amount, 0)}
+        />
+        <Stat label="7 hari terakhir" nilai={jumlahSejak(batas7)} />
+        <Stat label="30 hari terakhir" nilai={jumlahSejak(batas30)} />
       </div>
 
-      <section aria-label="Per kategori (30 hari)">
-        <p className="h4 mb-2 text-ink">Per kategori</p>
-        <Card className="p-4">
-          {kategori.length === 0 ? (
-            <p className="b3 text-ink-muted">Belum ada data 30 hari terakhir.</p>
-          ) : (
-            <div className="flex flex-col gap-2">
-              {kategori.map((k) => (
-                <div key={k.nama} className="flex items-center gap-2">
-                  <Badge variant="neutral">{k.nama}</Badge>
-                  <span className="b4 text-ink-muted">{k.count}×</span>
-                  <span className="flex-1" />
-                  <span className="h5 text-ink">{rupiah.format(k.total)}</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </Card>
-      </section>
-
-      <section aria-label="Transaksi terbaru">
-        <p className="h4 mb-2 text-ink">Terbaru</p>
-        <div className="flex flex-col gap-2">
-          {semua.slice(0, 30).map((t) => (
-            <Card key={t.id} className="flex items-center gap-3 p-4">
-              <div className="min-w-0 flex-1">
-                <p className="h5 truncate text-ink">{t.merchant ?? t.source ?? "Transaksi"}</p>
-                <p className="b4 mt-0.5 text-ink-muted">
-                  {new Date(t.occurred_at).toLocaleDateString("id-ID", {
-                    day: "numeric",
-                    month: "short",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-                </p>
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        <section aria-label="Per kategori (30 hari)">
+          <JudulSeksi judul="Per kategori" meta="30 hari" />
+          <Card className="p-4">
+            {kategori.length === 0 ? (
+              <p className="b3 text-ink-muted">Belum ada data 30 hari terakhir.</p>
+            ) : (
+              <div className="flex flex-col gap-3">
+                {kategori.map((k) => (
+                  <div key={k.nama} className="flex items-center gap-2">
+                    <Badge variant="neutral" className="shrink-0">
+                      {k.nama}
+                    </Badge>
+                    <span className="b4 shrink-0 text-ink-muted">{k.count}×</span>
+                    <span className="min-w-2 flex-1" />
+                    <span className="h5 shrink-0 tabular-nums text-ink" title={rupiah.format(k.total)}>
+                      {formatRp(k.total)}
+                    </span>
+                  </div>
+                ))}
               </div>
-              {t.source && <Badge variant="secondary">{t.source}</Badge>}
-              <p className="h5 text-ink">{rupiah.format(t.amount)}</p>
-            </Card>
-          ))}
-        </div>
-      </section>
+            )}
+          </Card>
+        </section>
+
+        <section aria-label="Transaksi terbaru">
+          <JudulSeksi judul="Terbaru" meta={`${Math.min(semua.length, 30)} transaksi`} />
+          <div className="flex flex-col gap-3">
+            {semua.slice(0, 30).map((t) => (
+              <Card key={t.id} className="flex items-center gap-3 p-4">
+                <div className="min-w-0 flex-1">
+                  <p className="h5 truncate text-ink">{t.merchant ?? t.source ?? "Transaksi"}</p>
+                  <p className="b4 mt-0.5 text-ink-muted">
+                    {new Date(t.occurred_at).toLocaleDateString("id-ID", {
+                      day: "numeric",
+                      month: "short",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </p>
+                </div>
+                {t.source && (
+                  <Badge variant="secondary" className="hidden shrink-0 sm:inline-flex">
+                    {t.source}
+                  </Badge>
+                )}
+                <p className="h5 shrink-0 tabular-nums text-ink" title={rupiah.format(t.amount)}>
+                  {formatRp(t.amount)}
+                </p>
+              </Card>
+            ))}
+          </div>
+        </section>
+      </div>
     </div>
   );
 }

@@ -2,7 +2,16 @@
 
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileText, Image, LoaderCircle, Plus, ScanText, Trash2, X } from "lucide-react";
+import {
+  AddIcon,
+  CloseIcon,
+  CloudUploadIcon,
+  FileTextIcon,
+  GalleryIcon,
+  LoaderIcon,
+  ScannerIcon,
+  TrashBinTrashIcon,
+} from "@solar-icons/react/linear";
 import type { JadwalBaris } from "@/lib/hana/schedule";
 import type { HanaDocument } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -184,10 +193,9 @@ export default function FilesPage() {
       </div>
 
       <Card
-        variant="tinted-primary"
         className={cn(
           "cursor-pointer border-2 border-dashed border-primary-200 text-center transition-colors",
-          seret && "border-primary-500 bg-primary-100"
+          seret && "border-primary-500 bg-surface-alt"
         )}
         onClick={() => inputRef.current?.click()}
         onDragOver={(e) => {
@@ -217,15 +225,16 @@ export default function FilesPage() {
           onChange={(e) => unggah(e.target.files?.[0])}
         />
         {mengunggah ? (
-          <span className="flex items-center justify-center gap-2 b2 text-ink">
-            <LoaderCircle className="size-5 animate-spin text-primary-500" aria-hidden />
+          <span className="flex items-center justify-center gap-2 b2 text-ink py-2">
+            <LoaderIcon className="size-5 animate-spin text-primary-500 shrink-0" aria-hidden />
             Mengunggah…
           </span>
         ) : (
-          <>
+          <div className="flex flex-col items-center py-2">
+            <CloudUploadIcon className="size-8 text-primary-400 mb-2" aria-hidden />
             <p className="h4 text-ink">Tarik berkas ke sini, atau klik untuk memilih</p>
             <p className="b3 mt-1 text-ink-muted">PDF, JPG, PNG · maks 10 MB</p>
-          </>
+          </div>
         )}
       </Card>
 
@@ -276,11 +285,11 @@ export default function FilesPage() {
       ) : (
         (data ?? []).map((d) => {
           const st = STATUS_BADGE[d.status];
-          const Ikon = d.mime_type === "application/pdf" ? FileText : Image;
+          const Ikon = d.mime_type === "application/pdf" ? FileTextIcon : GalleryIcon;
           const sibuk = extractingId === d.id;
           return (
             <Card key={d.id} className="flex items-center gap-3 p-4">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary-10">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary-10">
                 <Ikon className="size-5 text-secondary-500" aria-hidden />
               </span>
               <div className="min-w-0 flex-1">
@@ -294,19 +303,23 @@ export default function FilesPage() {
                 </p>
               </div>
               <Badge variant={st.variant}>{st.label}</Badge>
-              {(d.status === "uploaded" || d.status === "failed") && (
-                <Button size="sm" variant="soft" onClick={() => ekstrak(d)} loading={sibuk}>
-                  <ScanText className="size-4" aria-hidden /> Ekstrak
+              {d.status === "extracted" ? (
+                <Button size="sm" variant="outline" onClick={() => ekstrak(d)} loading={sibuk}>
+                  <ScannerIcon className="size-4 shrink-0" aria-hidden /> Ekstrak ulang
                 </Button>
-              )}
+              ) : (d.status === "uploaded" || d.status === "failed") ? (
+                <Button size="sm" variant="soft" onClick={() => ekstrak(d)} loading={sibuk}>
+                  <ScannerIcon className="size-4 shrink-0" aria-hidden /> Ekstrak
+                </Button>
+              ) : null}
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={() => setHapusId(d.id)}
                 aria-label={`Hapus ${d.name}`}
-                className="h-8 w-8"
+                className="size-8 rounded-lg text-ink-muted hover:text-danger-600"
               >
-                <Trash2 className="size-4" aria-hidden />
+                <TrashBinTrashIcon className="size-4 shrink-0" aria-hidden />
               </Button>
             </Card>
           );
@@ -314,90 +327,26 @@ export default function FilesPage() {
       )}
 
       {preview && (
-        <Card variant="tinted-secondary">
-          <p className="h4 text-ink">Periksa hasil bacaan</p>
-          <p className="b3 mt-1 text-ink-muted">
-            {preview.docName} — koreksi dulu sebelum disimpan. Hana hanya menjawab dari jadwal
-            yang tersimpan.
-          </p>
+        <Card>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="h4 text-ink">Periksa hasil bacaan</p>
+              <p className="b3 mt-0.5 text-ink-muted">
+                {preview.docName} — {preview.rows.length} jadwal terdeteksi. Koreksi dulu sebelum
+                disimpan agar Hana menjawab dengan akurat.
+              </p>
+            </div>
+            <Badge variant="info">
+              {preview.rows.filter((r) => r.end_time).length}/{preview.rows.length} jam selesai terisi
+            </Badge>
+          </div>
           <div className="mt-4 flex flex-col gap-3">
             {preview.rows.map((rw, i) => (
-              <div key={i} className="rounded-md border border-line bg-surface p-3">
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  <input
-                    aria-label={`Judul baris ${i + 1}`}
-                    placeholder="Nama mata kuliah / acara"
-                    value={rw.title}
-                    onChange={(e) => ubahBaris(i, "title", e.target.value)}
-                    className={cn(inputKecil, "col-span-2")}
-                  />
-                  <select
-                    aria-label={`Tipe baris ${i + 1}`}
-                    value={rw.type}
-                    onChange={(e) => ubahBaris(i, "type", e.target.value)}
-                    className={inputKecil}
-                  >
-                    <option value="kuliah">Kuliah</option>
-                    <option value="ujian">Ujian</option>
-                    <option value="lainnya">Lainnya</option>
-                  </select>
-                  <select
-                    aria-label={`Hari baris ${i + 1}`}
-                    value={rw.day_of_week ?? ""}
-                    onChange={(e) =>
-                      ubahBaris(i, "day_of_week", e.target.value ? Number(e.target.value) : null)
-                    }
-                    className={inputKecil}
-                  >
-                    <option value="">Hari —</option>
-                    {HARI.map((h, hIdx) => (
-                      <option key={h} value={hIdx + 1}>
-                        {h}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    type="date"
-                    aria-label={`Tanggal baris ${i + 1}`}
-                    value={rw.event_date ?? ""}
-                    onChange={(e) => ubahBaris(i, "event_date", e.target.value || null)}
-                    className={inputKecil}
-                  />
-                  <input
-                    type="time"
-                    aria-label={`Mulai baris ${i + 1}`}
-                    value={rw.start_time ?? ""}
-                    onChange={(e) => ubahBaris(i, "start_time", e.target.value || null)}
-                    className={inputKecil}
-                  />
-                  <input
-                    type="time"
-                    aria-label={`Selesai baris ${i + 1}`}
-                    value={rw.end_time ?? ""}
-                    onChange={(e) => ubahBaris(i, "end_time", e.target.value || null)}
-                    className={inputKecil}
-                  />
-                  <input
-                    aria-label={`Ruang baris ${i + 1}`}
-                    placeholder="Ruang"
-                    value={rw.room ?? ""}
-                    onChange={(e) => ubahBaris(i, "room", e.target.value || null)}
-                    className={inputKecil}
-                  />
-                  <input
-                    aria-label={`Dosen baris ${i + 1}`}
-                    placeholder="Dosen"
-                    value={rw.lecturer ?? ""}
-                    onChange={(e) => ubahBaris(i, "lecturer", e.target.value || null)}
-                    className={inputKecil}
-                  />
-                  <input
-                    aria-label={`Catatan baris ${i + 1}`}
-                    placeholder="Catatan"
-                    value={rw.notes ?? ""}
-                    onChange={(e) => ubahBaris(i, "notes", e.target.value || null)}
-                    className={cn(inputKecil, "col-span-2 sm:col-span-3")}
-                  />
+              <div key={i} className="rounded-md border border-line bg-surface p-3.5 shadow-xs">
+                <div className="mb-2 flex items-center justify-between gap-2 border-b border-line pb-2">
+                  <span className="b4 font-medium text-ink-muted">
+                    Baris #{i + 1}
+                  </span>
                   <Button
                     variant="ghost"
                     size="icon"
@@ -408,10 +357,131 @@ export default function FilesPage() {
                       })
                     }
                     aria-label={`Buang baris ${i + 1}`}
-                    className="h-10 w-10"
+                    className="size-8 rounded-lg text-ink-muted hover:text-danger-500"
                   >
-                    <X className="size-4" aria-hidden />
+                    <CloseIcon className="size-4 shrink-0" aria-hidden />
                   </Button>
+                </div>
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                  <div className="col-span-2">
+                    <label className="b4 mb-1 block font-medium text-ink-muted">
+                      Nama mata kuliah / acara
+                    </label>
+                    <input
+                      aria-label={`Judul baris ${i + 1}`}
+                      placeholder="Nama mata kuliah / acara"
+                      value={rw.title}
+                      onChange={(e) => ubahBaris(i, "title", e.target.value)}
+                      className={inputKecil}
+                    />
+                  </div>
+                  <div>
+                    <label className="b4 mb-1 block font-medium text-ink-muted">
+                      Tipe
+                    </label>
+                    <select
+                      aria-label={`Tipe baris ${i + 1}`}
+                      value={rw.type}
+                      onChange={(e) => ubahBaris(i, "type", e.target.value)}
+                      className={inputKecil}
+                    >
+                      <option value="kuliah">Kuliah</option>
+                      <option value="ujian">Ujian</option>
+                      <option value="lainnya">Lainnya</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="b4 mb-1 block font-medium text-ink-muted">
+                      Hari rutin
+                    </label>
+                    <select
+                      aria-label={`Hari baris ${i + 1}`}
+                      value={rw.day_of_week ?? ""}
+                      onChange={(e) =>
+                        ubahBaris(i, "day_of_week", e.target.value ? Number(e.target.value) : null)
+                      }
+                      className={inputKecil}
+                    >
+                      <option value="">Hari —</option>
+                      {HARI.map((h, hIdx) => (
+                        <option key={h} value={hIdx + 1}>
+                          {h}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="b4 mb-1 block font-medium text-ink-muted">
+                      Tanggal (Ujian/Event)
+                    </label>
+                    <input
+                      type="date"
+                      aria-label={`Tanggal baris ${i + 1}`}
+                      value={rw.event_date ?? ""}
+                      onChange={(e) => ubahBaris(i, "event_date", e.target.value || null)}
+                      className={inputKecil}
+                    />
+                  </div>
+                  <div>
+                    <label className="b4 mb-1 block font-medium text-ink-muted">
+                      Jam Mulai
+                    </label>
+                    <input
+                      type="time"
+                      aria-label={`Mulai baris ${i + 1}`}
+                      value={rw.start_time ?? ""}
+                      onChange={(e) => ubahBaris(i, "start_time", e.target.value || null)}
+                      className={inputKecil}
+                    />
+                  </div>
+                  <div>
+                    <label className="b4 mb-1 block font-medium text-ink-muted">
+                      Jam Selesai
+                    </label>
+                    <input
+                      type="time"
+                      aria-label={`Selesai baris ${i + 1}`}
+                      value={rw.end_time ?? ""}
+                      onChange={(e) => ubahBaris(i, "end_time", e.target.value || null)}
+                      className={inputKecil}
+                    />
+                  </div>
+                  <div>
+                    <label className="b4 mb-1 block font-medium text-ink-muted">
+                      Ruangan
+                    </label>
+                    <input
+                      aria-label={`Ruang baris ${i + 1}`}
+                      placeholder="Ruang / Lab"
+                      value={rw.room ?? ""}
+                      onChange={(e) => ubahBaris(i, "room", e.target.value || null)}
+                      className={inputKecil}
+                    />
+                  </div>
+                  <div>
+                    <label className="b4 mb-1 block font-medium text-ink-muted">
+                      Dosen pengampu
+                    </label>
+                    <input
+                      aria-label={`Dosen baris ${i + 1}`}
+                      placeholder="Nama dosen"
+                      value={rw.lecturer ?? ""}
+                      onChange={(e) => ubahBaris(i, "lecturer", e.target.value || null)}
+                      className={inputKecil}
+                    />
+                  </div>
+                  <div className="col-span-2 sm:col-span-3">
+                    <label className="b4 mb-1 block font-medium text-ink-muted">
+                      Catatan (kode matkul, SKS, dll)
+                    </label>
+                    <input
+                      aria-label={`Catatan baris ${i + 1}`}
+                      placeholder="Catatan tambahan"
+                      value={rw.notes ?? ""}
+                      onChange={(e) => ubahBaris(i, "notes", e.target.value || null)}
+                      className={inputKecil}
+                    />
+                  </div>
                 </div>
               </div>
             ))}
@@ -422,7 +492,7 @@ export default function FilesPage() {
               size="sm"
               onClick={() => setPreview({ ...preview, rows: [...preview.rows, { ...BARIS_KOSONG }] })}
             >
-              <Plus className="size-4" aria-hidden /> Tambah baris
+              <AddIcon className="size-4 shrink-0" aria-hidden /> Tambah baris
             </Button>
             <span className="flex-1" />
             <Button variant="outline" size="sm" onClick={() => setPreview(null)}>

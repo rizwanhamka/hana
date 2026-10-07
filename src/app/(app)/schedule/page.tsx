@@ -21,17 +21,28 @@ function jam(mulai: string | null, selesai: string | null) {
   return selesai ? `${mulai.slice(0, 5)}–${selesai.slice(0, 5)}` : mulai.slice(0, 5);
 }
 
-function KartuJadwal({ s }: { s: Schedule }) {
+function JudulSeksi({ judul, meta }: { judul: string; meta?: string }) {
+  return (
+    <div className="mb-2 flex items-baseline gap-2">
+      <p className="h4 text-ink">{judul}</p>
+      {meta && <span className="b4 text-ink-muted">{meta}</span>}
+    </div>
+  );
+}
+
+function KartuJadwal({ s, tampilTanggal }: { s: Schedule; tampilTanggal?: boolean }) {
   const tempat = [s.room, s.lecturer].filter(Boolean).join(" · ");
   return (
     <div className="flex items-center gap-3 rounded-md border border-line bg-surface px-3 py-2.5">
-      <p className="h5 w-24 shrink-0 text-primary-600">{jam(s.start_time, s.end_time)}</p>
+      <p className="h5 w-24 shrink-0 tabular-nums text-primary-600">
+        {jam(s.start_time, s.end_time)}
+      </p>
       <div className="min-w-0 flex-1">
         <p className="h4 truncate text-ink">{s.title}</p>
         {tempat && <p className="b3 truncate text-ink-muted">{tempat}</p>}
       </div>
-      {s.type === "ujian" && s.event_date && (
-        <Badge variant="warning">
+      {tampilTanggal && s.event_date && (
+        <Badge variant="warning" className="shrink-0">
           {new Date(`${s.event_date}T00:00:00`).toLocaleDateString("id-ID", {
             day: "numeric",
             month: "short",
@@ -44,7 +55,7 @@ function KartuJadwal({ s }: { s: Schedule }) {
 
 export default function SchedulePage() {
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       <div>
         <p className="h2 text-ink">Jadwal</p>
         <p className="b3 mt-1 text-ink-muted">
@@ -71,7 +82,34 @@ function JadwalIsi() {
     queryFn: muatJadwal,
   });
 
+  if (isPending) {
+    return (
+      <div className="flex flex-col gap-3" aria-hidden>
+        <Skeleton className="h-24 w-full" />
+        <Skeleton className="h-24 w-full" />
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <Card className="p-5">
+        <p className="b3 text-ink">Gagal memuat jadwal. Coba muat ulang halaman ya.</p>
+      </Card>
+    );
+  }
+
   const semua = data ?? [];
+  if (semua.length === 0) {
+    return (
+      <EmptyState
+        emoji="🗓️"
+        title="Jadwal masih kosong"
+        description="Unggah berkas jadwal di halaman Berkas, lalu simpan hasil bacaannya."
+      />
+    );
+  }
+
   const kuliah = semua
     .filter((s) => s.type === "kuliah")
     .sort((a, b) => (a.day_of_week ?? 8) - (b.day_of_week ?? 8));
@@ -88,76 +126,65 @@ function JadwalIsi() {
 
   return (
     <>
-      {isPending ? (
-        <div className="flex flex-col gap-3">
-          <Skeleton className="h-24 w-full" />
-          <Skeleton className="h-24 w-full" />
-        </div>
-      ) : isError ? (
-        <Card className="p-5">
-          <p className="b3 text-ink">Gagal memuat jadwal. Coba muat ulang halaman ya.</p>
-        </Card>
-      ) : semua.length === 0 ? (
-        <EmptyState
-          emoji="🗓️"
-          title="Jadwal masih kosong"
-          description="Unggah berkas jadwal di halaman Berkas, lalu simpan hasil bacaannya."
+      <section aria-label="Jadwal kuliah mingguan">
+        <JudulSeksi
+          judul="Kuliah mingguan"
+          meta={kuliah.length > 0 ? `${kuliah.length} sesi` : undefined}
         />
-      ) : (
-        <>
-          <section aria-label="Jadwal kuliah mingguan">
-            <p className="h4 mb-2 text-ink">Kuliah mingguan</p>
-            {hariAda.length === 0 ? (
-              <Card className="p-4">
-                <p className="b3 text-ink-muted">Belum ada jadwal kuliah rutin.</p>
-              </Card>
-            ) : (
-              <div className="flex flex-col gap-3">
-                {hariAda.map((h) => (
-                  <Card key={h.nama} className="p-4">
-                    <p className="h5 mb-2 text-ink">{h.nama}</p>
-                    <div className="flex flex-col gap-2">
-                      {h.isi.map((s) => (
-                        <KartuJadwal key={s.id} s={s} />
-                      ))}
-                    </div>
-                  </Card>
-                ))}
-              </div>
-            )}
-          </section>
-
-          <section aria-label="Ujian terdekat">
-            <p className="h4 mb-2 text-ink">Ujian terdekat</p>
-            {ujian.length === 0 ? (
-              <Card className="p-4">
-                <p className="b3 text-ink-muted">Tidak ada ujian terjadwal. Aman! 🌸</p>
-              </Card>
-            ) : (
-              <Card className="p-4">
+        {hariAda.length === 0 ? (
+          <Card className="p-4">
+            <p className="b3 text-ink-muted">Belum ada jadwal kuliah rutin.</p>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2">
+            {hariAda.map((h) => (
+              <Card key={h.nama} className="p-4">
+                <p className="h5 mb-2 text-ink">{h.nama}</p>
                 <div className="flex flex-col gap-2">
-                  {ujian.map((s) => (
+                  {h.isi.map((s) => (
                     <KartuJadwal key={s.id} s={s} />
                   ))}
                 </div>
               </Card>
-            )}
-          </section>
+            ))}
+          </div>
+        )}
+      </section>
 
-          {lainnya.length > 0 && (
-            <section aria-label="Agenda lain">
-              <p className="h4 mb-2 text-ink">Lainnya</p>
-              <Card className="p-4">
-                <div className="flex flex-col gap-2">
-                  {lainnya.map((s) => (
-                    <KartuJadwal key={s.id} s={s} />
-                  ))}
-                </div>
-              </Card>
-            </section>
-          )}
-        </>
+      <div className={lainnya.length > 0 ? "grid items-start gap-4 lg:grid-cols-2" : "flex flex-col"}>
+      <section aria-label="Ujian terdekat">
+        <JudulSeksi
+          judul="Ujian terdekat"
+          meta={ujian.length > 0 ? `${ujian.length} ujian` : undefined}
+        />
+        {ujian.length === 0 ? (
+          <Card className="p-4">
+            <p className="b3 text-ink-muted">Tidak ada ujian terjadwal. Aman! 🌸</p>
+          </Card>
+        ) : (
+          <Card className="p-4">
+            <div className="flex flex-col gap-2">
+              {ujian.map((s) => (
+                <KartuJadwal key={s.id} s={s} tampilTanggal />
+              ))}
+            </div>
+          </Card>
+        )}
+      </section>
+
+      {lainnya.length > 0 && (
+        <section aria-label="Agenda lain">
+          <JudulSeksi judul="Lainnya" meta={`${lainnya.length} agenda`} />
+          <Card className="p-4">
+            <div className="flex flex-col gap-2">
+              {lainnya.map((s) => (
+                <KartuJadwal key={s.id} s={s} tampilTanggal />
+              ))}
+            </div>
+          </Card>
+        </section>
       )}
+      </div>
     </>
   );
 }

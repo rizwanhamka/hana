@@ -3,15 +3,17 @@
 @theme {
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 
-  --color-primary-10: #fef2f8;  --color-primary-100: #fcddeb;
-  --color-primary-200: #f9b8d4; --color-primary-300: #f58cba;
-  --color-primary-400: #f05b9e; --color-primary-500: #ec2d82;
-  --color-primary-600: #c9266e; --color-primary-700: #a01f58;
+  /* Primary → Blue */
+  --color-primary-10: #f0f4ff;  --color-primary-100: #dbe4ff;
+  --color-primary-200: #b4c6ff; --color-primary-300: #8aa5ff;
+  --color-primary-400: #6188ff; --color-primary-500: #3466ff;
+  --color-primary-600: #2c57d9; --color-primary-700: #2345ad;
 
-  --color-secondary-10: #f3f6ff;  --color-secondary-100: #dfe7ff;
-  --color-secondary-200: #bacbff; --color-secondary-300: #8fabff;
-  --color-secondary-400: #6188ff; --color-secondary-500: #3466ff;
-  --color-secondary-600: #2c57d9; --color-secondary-700: #2345ad;
+  /* Secondary → Rose/Pink */
+  --color-secondary-10: #fff1f5;  --color-secondary-100: #ffe0ea;
+  --color-secondary-200: #ffc2d4; --color-secondary-300: #ff94b3;
+  --color-secondary-400: #ff6690; --color-secondary-500: #f43f6d;
+  --color-secondary-600: #d0335b; --color-secondary-700: #a82849;
 
   --color-success: #4ae24d; --color-success-soft: #eafbea;
   --color-info:    #3ac0ff; --color-info-soft:    #e8f8ff;
@@ -20,15 +22,18 @@
 
   --color-ink: #1b1b25;       --color-ink-muted: #6b6b7b;
   --color-line: #eeeef2;      --color-surface: #ffffff;
-  --color-surface-alt: #fafafb;
+  --color-surface-alt: #f5f6f8;
+  --color-canvas: #f6f6f8;
 
   --radius-sm: 10px; --radius-md: 16px; --radius-lg: 24px; --radius-xl: 32px;
 
-  --shadow-card: 0 2px 8px rgba(236,45,130,.06), 0 8px 24px rgba(27,27,37,.05);
-  --shadow-lift: 0 6px 16px rgba(236,45,130,.12), 0 16px 40px rgba(27,27,37,.08);
+  --shadow-card: 0 2px 8px rgba(52,102,255,.06), 0 8px 24px rgba(27,27,37,.05);
+  --shadow-lift: 0 6px 16px rgba(52,102,255,.12), 0 16px 40px rgba(27,27,37,.08);
   --shadow-pop: 0 4px 0 var(--color-primary-600);
+  --shadow-bento: 0 1px 3px rgba(27,27,37,.04), 0 4px 12px rgba(27,27,37,.03);
 
   --ease-bounce: cubic-bezier(.34, 1.56, .64, 1);
+  --ease-smooth: cubic-bezier(.4, 0, .2, 1);
 }
 
 body { background: var(--color-surface); color: var(--color-ink); font-family: var(--font-sans); }
@@ -53,3 +58,20 @@ body { background: var(--color-surface); color: var(--color-ink); font-family: v
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* Bento sidebar animations */
+@keyframes bento-fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideInLeft {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+/* Scrollbar for sidebar */
+.bento-scroll::-webkit-scrollbar { width: 3px; }
+.bento-scroll::-webkit-scrollbar-track { background: transparent; }
+.bento-scroll::-webkit-scrollbar-thumb { background: var(--color-line); border-radius: 10px; }
+.bento-scroll::-webkit-scrollbar-thumb:hover { background: var(--color-ink-muted); }

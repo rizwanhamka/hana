@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { AddCircleIcon, Pen2Icon, TrashBinTrashIcon } from "@solar-icons/react/linear";
 import { KATEGORI } from "@/lib/hana/tools";
 import type { Memory } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -197,7 +197,7 @@ export default function MemoryPage() {
         </p>
       </div>
 
-      <Card variant="tinted-primary">
+      <Card>
         <p className="h5 mb-3 text-ink">Titip ingatan baru</p>
         <div className="flex flex-col gap-3">
           <Textarea
@@ -221,7 +221,7 @@ export default function MemoryPage() {
             </select>
             <PilihPenting nilai={pentingBaru} onUbah={setPentingBaru} />
             <Button size="sm" onClick={tambah} loading={menyimpan} disabled={!isiBaru.trim()}>
-              <Plus className="size-4" aria-hidden /> Simpan
+              <AddCircleIcon className="size-4 shrink-0" aria-hidden /> Simpan
             </Button>
           </div>
         </div>
@@ -270,11 +270,11 @@ export default function MemoryPage() {
                 onUbah={() => toggleAktif(m)}
                 label={m.is_active ? `Nonaktifkan: ${m.content}` : `Aktifkan: ${m.content}`}
               />
-              <Button variant="ghost" size="icon" onClick={() => mulaiEdit(m)} aria-label="Ubah memory" className="h-8 w-8">
-                <Pencil className="size-4" aria-hidden />
+              <Button variant="ghost" size="icon" onClick={() => mulaiEdit(m)} aria-label="Ubah memory" className="size-8 rounded-lg text-ink-muted hover:text-ink">
+                <Pen2Icon className="size-4 shrink-0" aria-hidden />
               </Button>
-              <Button variant="ghost" size="icon" onClick={() => setHapusId(m.id)} aria-label="Hapus memory" className="h-8 w-8">
-                <Trash2 className="size-4" aria-hidden />
+              <Button variant="ghost" size="icon" onClick={() => setHapusId(m.id)} aria-label="Hapus memory" className="size-8 rounded-lg text-ink-muted hover:text-danger-600">
+                <TrashBinTrashIcon className="size-4 shrink-0" aria-hidden />
               </Button>
             </div>
           </Card>
